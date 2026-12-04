@@ -4,7 +4,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Float, Html, Trail } from '@react-three/drei';
-import { publications } from '@/data/research';
+import { projects, publications, type Project } from '@/data/research';
 import { PALETTE, ZONE_CONFIG, useCyberStore, type Zone } from '@/store/useCyberStore';
 
 /** Colore "HDR": moltiplicato oltre 1 → supera la soglia del Bloom (con toneMapped={false}). */
@@ -20,7 +20,8 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
   const activeZone = useCyberStore((s) => s.activeZone);
   const setActiveZone = useCyberStore((s) => s.setActiveZone);
   const setHoveredZone = useCyberStore((s) => s.setHoveredZone);
-  const isActive = activeZone === zone;
+  const inGrid = useCyberStore((s) => s.phase === 'grid');
+  const isActive = inGrid && activeZone === zone;
 
   const ringColor = useMemo(() => neon(cfg.color, 1.8), [cfg.color]);
 
@@ -71,6 +72,7 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
         {children}
       </group>
 
+      {inGrid && (
       <Html position={[0, 3.6, 0]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <div
           className={`whitespace-nowrap border px-3 py-1 font-mono text-[13px] tracking-[0.25em] backdrop-blur-sm transition-all duration-300 ${
@@ -81,6 +83,7 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
           <span className="opacity-60">{`${cfg.code}//`}</span> {cfg.label}
         </div>
       </Html>
+      )}
     </group>
   );
 }
@@ -139,7 +142,7 @@ function PaperPanel({ index, total }: { index: number; total: number }) {
   const ref = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
   const selectPaper = useCyberStore((s) => s.selectPaper);
-  const activeZone = useCyberStore((s) => s.activeZone);
+  const showLabel = useCyberStore((s) => s.phase === 'grid' && s.activeZone === 'publications');
 
   // Disposizione ad arco davanti al terminale.
   const angle = ((index - (total - 1) / 2) / total) * Math.PI * 0.9;
@@ -188,7 +191,7 @@ function PaperPanel({ index, total }: { index: number; total: number }) {
           <meshBasicMaterial color={i === 0 ? edge : '#1f5d73'} toneMapped={false} />
         </mesh>
       ))}
-      {activeZone === 'publications' && (
+      {showLabel && (
         <Html position={[0, -0.55, 0]} center distanceFactor={4} style={{ pointerEvents: 'none' }}>
           <div
             className="whitespace-nowrap font-mono text-[11px] tracking-widest"
@@ -221,6 +224,81 @@ function PublicationsTerminal() {
       </mesh>
       {publications.map((p, i) => (
         <PaperPanel key={p.id} index={i} total={publications.length} />
+      ))}
+    </group>
+  );
+}
+
+// ─── Zona Progetti: monoliti olografici ─────────────────────────────────────
+
+function Monolith({ project, index, total }: { project: Project; index: number; total: number }) {
+  const ref = useRef<THREE.Group>(null);
+  const core = useRef<THREE.Mesh>(null);
+  const [hovered, setHovered] = useState(false);
+  const selectProject = useCyberStore((s) => s.selectProject);
+  const showLabel = useCyberStore((s) => s.phase === 'grid' && s.activeZone === 'projects');
+
+  const x = (index - (total - 1) / 2) * 1.9;
+  const height = 2.2 + (project.metrics?.length ?? 1) * 0.35;
+  const color = project.status === 'active' ? PALETTE.cyan : PALETTE.violetLight;
+  const edge = useMemo(() => neon(color, 2.4), [color]);
+  const box = useMemo(() => new THREE.BoxGeometry(0.9, height, 0.25), [height]);
+
+  useFrame((state, delta) => {
+    if (!ref.current || !core.current) return;
+    const k = 1 - Math.exp(-delta * 8);
+    ref.current.position.y = THREE.MathUtils.lerp(ref.current.position.y, hovered ? 0.35 : 0, k);
+    ref.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.5 + index) * 0.25;
+    // Il "nucleo" interno scorre come una barra di caricamento infinita.
+    core.current.position.y = -height / 2 + ((state.clock.elapsedTime * 0.6 + index * 0.3) % 1) * height;
+  });
+
+  return (
+    <group position={[x, -1.2 + height / 2, 0]}>
+      <group
+        ref={ref}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={() => {
+          setHovered(false);
+          document.body.style.cursor = 'auto';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          selectProject(project);
+        }}
+      >
+        <mesh geometry={box}>
+          <meshStandardMaterial color="#0a0a18" metalness={0.9} roughness={0.25} transparent opacity={hovered ? 0.6 : 0.85} />
+        </mesh>
+        <lineSegments>
+          <edgesGeometry args={[box]} />
+          <lineBasicMaterial color={edge} toneMapped={false} />
+        </lineSegments>
+        <mesh ref={core}>
+          <boxGeometry args={[0.92, 0.04, 0.27]} />
+          <meshBasicMaterial color={edge} toneMapped={false} />
+        </mesh>
+        {showLabel && (
+          <Html position={[0, height / 2 + 0.35, 0]} center distanceFactor={7} style={{ pointerEvents: 'none' }}>
+            <div className="whitespace-nowrap font-mono text-[11px] tracking-widest" style={{ color, textShadow: `0 0 8px ${color}` }}>
+              {project.title.toUpperCase()}
+            </div>
+          </Html>
+        )}
+      </group>
+    </group>
+  );
+}
+
+function ProjectsVault() {
+  return (
+    <group position-z={-0.3}>
+      {projects.map((p, i) => (
+        <Monolith key={p.id} project={p} index={i} total={projects.length} />
       ))}
     </group>
   );
@@ -396,7 +474,7 @@ function DataLinks() {
   const geom = useMemo(() => {
     const hub = new THREE.Vector3(...ZONE_CONFIG.hub.position).setY(-1.2);
     const pts: number[] = [];
-    (['publications', 'marl_arena', 'about'] as const).forEach((z) => {
+    (['publications', 'projects', 'marl_arena', 'about'] as const).forEach((z) => {
       const p = new THREE.Vector3(...ZONE_CONFIG[z].position).setY(-1.2);
       pts.push(hub.x, hub.y, hub.z, p.x, p.y, p.z);
     });
@@ -424,6 +502,9 @@ export default function CyberZones() {
       </ZoneIsland>
       <ZoneIsland zone="publications">
         <PublicationsTerminal />
+      </ZoneIsland>
+      <ZoneIsland zone="projects">
+        <ProjectsVault />
       </ZoneIsland>
       <ZoneIsland zone="marl_arena">
         <MarlArena />

@@ -54,3 +54,116 @@ html, body {
 @media print {
   html, body { background: #fff !important; }
 }
+
+/* ─── Landing: reveal on scroll ──────────────────────────────────────────── */
+
+html { scroll-behavior: smooth; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(6px);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    opacity 0.8s cubic-bezier(.2,.7,.2,1) var(--d, 0ms),
+    transform 0.9s cubic-bezier(.2,.7,.2,1) var(--d, 0ms),
+    filter 0.8s ease var(--d, 0ms),
+    clip-path 0.9s cubic-bezier(.7,0,.2,1) var(--d, 0ms);
+}
+.reveal-group[data-shown='true'] .reveal {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; filter: none; clip-path: none; transition: none; }
+}
+
+.boot-line {
+  opacity: 0;
+  animation: boot-type 0.5s steps(20) forwards;
+}
+@keyframes boot-type {
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* Glitch RGB-split sul titolo */
+.glitch { position: relative; text-shadow: 0 0 30px #00F0FF55; }
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch::before {
+  color: #FF0055;
+  mix-blend-mode: screen;
+  animation: glitch-a 3.2s infinite steps(1);
+}
+.glitch::after {
+  color: #00F0FF;
+  mix-blend-mode: screen;
+  animation: glitch-b 2.7s infinite steps(1);
+}
+@keyframes glitch-a {
+  0%, 92%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  93% { transform: translate(-4px, 1px); clip-path: inset(10% 0 60% 0); }
+  95% { transform: translate(3px, -1px); clip-path: inset(55% 0 20% 0); }
+  97% { transform: translate(-2px, 0); clip-path: inset(80% 0 5% 0); }
+}
+@keyframes glitch-b {
+  0%, 88%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  89% { transform: translate(4px, 0); clip-path: inset(30% 0 45% 0); }
+  91% { transform: translate(-3px, 1px); clip-path: inset(5% 0 80% 0); }
+}
+
+/* Indicatore "mouse" per lo scroll */
+.scroll-mouse {
+  position: relative;
+  width: 18px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 10px;
+}
+.scroll-mouse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: #00F0FF;
+  box-shadow: 0 0 6px #00F0FF;
+  animation: scroll-dot 1.6s ease-in-out infinite;
+}
+@keyframes scroll-dot {
+  0% { transform: translateY(0); opacity: 1; }
+  80% { transform: translateY(10px); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* Bottone "ENTER THE GRID" */
+.enter-btn { padding: 1.5rem 2.5rem; text-shadow: 0 0 24px #00F0FF; transition: letter-spacing 0.5s cubic-bezier(.2,.7,.2,1), color 0.3s; }
+.enter-btn:hover { letter-spacing: 0.3em; color: #00F0FF; }
+.enter-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #00F0FF;
+  box-shadow: 0 0 30px #00F0FF55, inset 0 0 30px #00F0FF22;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  animation: ring-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}

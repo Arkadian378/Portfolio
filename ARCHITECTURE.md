@@ -19,18 +19,23 @@ src/
 ├── app/
 │   ├── layout.tsx          # Server Component: metadata, font (Inter + JetBrains Mono)
 │   ├── globals.css         # Tailwind v4 @theme con la palette cyber-*
-│   └── page.tsx            # Client: dynamic(Scene/HUD, ssr:false) + switch Classic
+│   └── page.tsx            # Client: dynamic(Scene/HUD/Landing, ssr:false) + fasi landing/grid/classic
 ├── data/
 │   └── research.ts         # Unica fonte dati: bio, pubblicazioni, progetti, contatti
 ├── store/
 │   └── useCyberStore.ts    # Zustand: activeZone, selectedPaper, isClassicMode, marlMode + ZONE_CONFIG
 └── components/
+    ├── landing/
+    │   └── Landing.tsx     # Intro a scroll: menu, 5 sezioni con reveal, rail di avanzamento
     ├── canvas/
-    │   ├── Scene.tsx       # Canvas, fog, griglia infinita, Bloom/Vignette, CameraRig (lerp)
-    │   ├── CyberZones.tsx  # 4 isole olografiche cliccabili + hover
+    │   ├── Scene.tsx       # Canvas, fog dinamica, griglia, Bloom/Vignette, CameraRig (spline in landing, lerp in grid)
+    │   ├── NeuralNetwork.tsx # Rete neurale 3D con impulsi, attraversata dalla camera durante la landing
+    │   ├── CyberZones.tsx  # 5 isole olografiche cliccabili (hub, publications, projects, marl_arena, about)
     │       (CameraRig, Drone, ecc. sono sottocomponenti interni)
     ├── hud/
-    │   ├── HudOverlay.tsx  # Nav zone, [ CLASSIC_TEXT_MODE ], controlli MARL
+    │   ├── HudOverlay.tsx  # Nav zone + frecce, minimappa, breadcrumb, pannelli zona, telemetria MARL, #hash
+    │   ├── Modals.tsx      # PaperModal (Copy BibTeX, prev/next) e ProjectModal
+    │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
     └── classic/
         └── ClassicView.tsx # Vista accademica accessibile e stampabile
@@ -49,3 +54,11 @@ src/
 - `dynamic(..., { ssr: false })` funziona solo in Client Component: per questo page.tsx ha `'use client'`.
 - Fallback automatico alla Classic view se manca WebGL o con `prefers-reduced-motion`.
 - La scena 3D resta montata quando si passa alla Classic view (frameloop "never"): ritorno istantaneo, zero GPU.
+
+## Flusso landing → griglia
+
+1. `phase: 'landing'`: Landing scrive `landingScroll.progress` (0→1, oggetto non reattivo).
+2. CameraRig legge il progresso in `useFrame` e segue una CatmullRom spline: spazio → rete neurale → hub.
+3. "ENTER THE GRID", "SKIP_INTRO", un'isola o una card → `enterGrid(zone)` → `phase: 'grid'`, compare l'HUD.
+4. EXIT / ROOT nel breadcrumb → `exitToLanding()`: si torna in cima e la camera rivola nello spazio.
+5. Link diretti: `/#publications`, `/#projects`, … saltano l'intro.

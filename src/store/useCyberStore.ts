@@ -1,18 +1,24 @@
 import { create } from 'zustand';
-import type { Publication } from '@/data/research';
+import type { Project, Publication } from '@/data/research';
 
 // ─── Tipi ────────────────────────────────────────────────────────────────────
 
-export const ZONES = ['hub', 'publications', 'marl_arena', 'about'] as const;
+export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'about'] as const;
 export type Zone = (typeof ZONES)[number];
 
+export const isZone = (v: string): v is Zone => (ZONES as readonly string[]).includes(v);
+
 export type MarlMode = 'cooperative' | 'competitive';
+
+/** 'landing' = intro a scroll sopra la griglia · 'grid' = navigazione libera tra le zone. */
+export type Phase = 'landing' | 'grid';
 
 /** Metadati delle zone condivisi tra HUD (label) e scena 3D (posizioni camera). */
 export interface ZoneConfig {
   id: Zone;
   label: string;
   code: string;
+  description: string;
   /** Posizione dell'isola olografica nello spazio. */
   position: [number, number, number];
   /** Dove si posiziona la camera quando la zona è attiva. */
@@ -27,6 +33,7 @@ export const PALETTE = {
   cyan: '#00F0FF',
   magenta: '#FF0055',
   violet: '#7000FF',
+  violetLight: '#A970FF',
 } as const;
 
 export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
@@ -34,6 +41,7 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
     id: 'hub',
     label: 'HUB',
     code: '00',
+    description: 'Neural core · overview',
     position: [0, 0, 0],
     cameraPosition: [0, 5, 15],
     cameraTarget: [0, 0.5, 0],
@@ -43,46 +51,73 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
     id: 'publications',
     label: 'PUBLICATIONS',
     code: '01',
-    position: [-10, 0.5, -6],
-    cameraPosition: [-10, 3.8, 3.5],
-    cameraTarget: [-10, 1, -6],
+    description: 'Research archive terminal',
+    position: [-12, 0.5, -5],
+    cameraPosition: [-12, 3.8, 4.5],
+    cameraTarget: [-12, 1, -5],
     color: PALETTE.cyan,
+  },
+  projects: {
+    id: 'projects',
+    label: 'PROJECTS',
+    code: '02',
+    description: 'Open-source monoliths',
+    position: [-7, 0, -18],
+    cameraPosition: [-7, 4.2, -8],
+    cameraTarget: [-7, 1.5, -18],
+    color: PALETTE.violetLight,
   },
   marl_arena: {
     id: 'marl_arena',
     label: 'MARL_ARENA',
-    code: '02',
-    position: [10, 0, -6],
-    cameraPosition: [10, 5.5, 2.5],
-    cameraTarget: [10, -1, -6],
+    code: '03',
+    description: 'Live multi-agent simulation',
+    position: [12, 0, -5],
+    cameraPosition: [12, 5.5, 3.5],
+    cameraTarget: [12, -1, -5],
     color: PALETTE.magenta,
   },
   about: {
     id: 'about',
     label: 'ABOUT / CV',
-    code: '03',
-    position: [0, 1, -16],
-    cameraPosition: [0, 3.8, -6.5],
-    cameraTarget: [0, 1.5, -16],
+    code: '04',
+    description: 'Identity file · contacts',
+    position: [7, 1, -18],
+    cameraPosition: [7, 3.8, -8.5],
+    cameraTarget: [7, 1.5, -18],
     color: PALETTE.violet,
   },
 };
 
+/**
+ * Progresso dello scroll della landing (0 → 1).
+ * Oggetto mutabile e NON reattivo: viene scritto dallo scroll listener e letto in useFrame,
+ * così lo scroll non causa nessun re-render React.
+ */
+export const landingScroll = { progress: 0 };
+
 // ─── Store ───────────────────────────────────────────────────────────────────
 
 interface CyberState {
+  phase: Phase;
   activeZone: Zone;
   hoveredZone: Zone | null;
   selectedPaper: Publication | null;
+  selectedProject: Project | null;
   isClassicMode: boolean;
   marlMode: MarlMode;
 }
 
 interface CyberActions {
+  enterGrid: (zone?: Zone) => void;
+  exitToLanding: () => void;
   setActiveZone: (zone: Zone) => void;
+  nextZone: (dir: 1 | -1) => void;
   setHoveredZone: (zone: Zone | null) => void;
   selectPaper: (paper: Publication) => void;
   closePaper: () => void;
+  selectProject: (project: Project) => void;
+  closeProject: () => void;
   setClassicMode: (value: boolean) => void;
   toggleClassicMode: () => void;
   setMarlMode: (mode: MarlMode) => void;
@@ -93,27 +128,40 @@ interface CyberActions {
 export type CyberStore = CyberState & CyberActions;
 
 const initialState: CyberState = {
+  phase: 'landing',
   activeZone: 'hub',
   hoveredZone: null,
   selectedPaper: null,
+  selectedProject: null,
   isClassicMode: false,
   marlMode: 'cooperative',
 };
 
+const closed = { selectedPaper: null, selectedProject: null } as const;
+
 export const useCyberStore = create<CyberStore>()((set) => ({
   ...initialState,
 
-  // Cambiare zona chiude sempre il pannello del paper aperto.
-  setActiveZone: (zone) => set({ activeZone: zone, selectedPaper: null }),
+  enterGrid: (zone = 'hub') => set({ phase: 'grid', activeZone: zone, ...closed }),
+  exitToLanding: () => set({ phase: 'landing', activeZone: 'hub', hoveredZone: null, ...closed }),
+
+  // Cambiare zona chiude i pannelli aperti; cliccare un'isola dalla landing entra nella griglia.
+  setActiveZone: (zone) => set({ activeZone: zone, phase: 'grid', ...closed }),
+  nextZone: (dir) =>
+    set((s) => {
+      const i = ZONES.indexOf(s.activeZone);
+      return { activeZone: ZONES[(i + dir + ZONES.length) % ZONES.length], ...closed };
+    }),
   setHoveredZone: (zone) => set({ hoveredZone: zone }),
 
-  // Selezionare un paper porta automaticamente la camera sul terminale.
-  selectPaper: (paper) => set({ selectedPaper: paper, activeZone: 'publications' }),
+  // Selezionare un paper/progetto porta la camera sulla zona corrispondente.
+  selectPaper: (paper) => set({ selectedPaper: paper, selectedProject: null, activeZone: 'publications', phase: 'grid' }),
   closePaper: () => set({ selectedPaper: null }),
+  selectProject: (project) => set({ selectedProject: project, selectedPaper: null, activeZone: 'projects', phase: 'grid' }),
+  closeProject: () => set({ selectedProject: null }),
 
-  setClassicMode: (value) => set({ isClassicMode: value, selectedPaper: null, hoveredZone: null }),
-  toggleClassicMode: () =>
-    set((s) => ({ isClassicMode: !s.isClassicMode, selectedPaper: null, hoveredZone: null })),
+  setClassicMode: (value) => set({ isClassicMode: value, hoveredZone: null, ...closed }),
+  toggleClassicMode: () => set((s) => ({ isClassicMode: !s.isClassicMode, hoveredZone: null, ...closed })),
 
   setMarlMode: (mode) => set({ marlMode: mode }),
   toggleMarlMode: () =>

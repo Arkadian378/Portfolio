@@ -2,38 +2,87 @@
 
 import { Suspense, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, Sparkles, Stars } from '@react-three/drei';
 import { Bloom, ChromaticAberration, EffectComposer, Noise, Vignette } from '@react-three/postprocessing';
 import { BlendFunction } from 'postprocessing';
-import { PALETTE, ZONE_CONFIG, useCyberStore } from '@/store/useCyberStore';
+import { PALETTE, ZONE_CONFIG, landingScroll, useCyberStore } from '@/store/useCyberStore';
 import CyberZones from './CyberZones';
+import NeuralNetwork from './NeuralNetwork';
 
-// ─── Camera rig: lerp verso la zona attiva + parallasse col mouse ───────────
+// ─── Camera rig ─────────────────────────────────────────────────────────────
+// · landing: la camera segue una spline guidata dallo scroll (spazio → rete neurale → hub)
+// · grid: lerp verso la zona attiva + parallasse col mouse
 
 const _pos = new THREE.Vector3();
 const _target = new THREE.Vector3();
-const _look = new THREE.Vector3(0, 0.5, 0);
+const _look = new THREE.Vector3(0, 28, 0);
+
+/** Su desktop il pannello HUD sta a sinistra: spostiamo la camera così l'isola sta a destra. */
+const lateralShift = (width: number) => (width >= 900 ? -3.2 : 0);
+
+function buildLandingPath(shift: number) {
+  const hub = ZONE_CONFIG.hub;
+  const position = new THREE.CatmullRomCurve3(
+    [
+      new THREE.Vector3(0, 38, 50),
+      new THREE.Vector3(-8, 34, 32),
+      new THREE.Vector3(20, 30, 20),
+      new THREE.Vector3(-10, 16, 24),
+      new THREE.Vector3(hub.cameraPosition[0] + shift, hub.cameraPosition[1], hub.cameraPosition[2]),
+    ],
+    false,
+    'centripetal',
+  );
+  const target = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 28, -4),
+    new THREE.Vector3(0, 26, -4),
+    new THREE.Vector3(0, 23, -6),
+    new THREE.Vector3(0, 4, -4),
+    new THREE.Vector3(hub.cameraTarget[0] + shift, hub.cameraTarget[1], hub.cameraTarget[2]),
+  ]);
+  return { position, target };
+}
 
 function CameraRig() {
-  useFrame((state, delta) => {
-    const { activeZone } = useCyberStore.getState();
-    const zone = ZONE_CONFIG[activeZone];
+  const width = useThree((s) => s.size.width);
+  const path = useMemo(() => buildLandingPath(lateralShift(width)), [width]);
+  const smoothProgress = useRef(0);
 
-    // Il mouse sposta leggermente camera e target: "guardarsi attorno" senza perdere la zona.
+  useFrame((state, delta) => {
+    const { phase, activeZone } = useCyberStore.getState();
     const px = state.pointer.x;
     const py = state.pointer.y;
-    // Su desktop il pannello HUD sta a sinistra: spostiamo la camera a sinistra
-    // così l'isola appare nella metà destra dello schermo.
-    const shift = state.size.width >= 900 ? -3.2 : 0;
-    _pos.set(zone.cameraPosition[0] + shift + px * 2.2, zone.cameraPosition[1] + py * 1.2, zone.cameraPosition[2]);
-    _target.set(zone.cameraTarget[0] + shift + px * 1.5, zone.cameraTarget[1] + py * 0.8, zone.cameraTarget[2]);
+
+    if (phase === 'landing') {
+      // Lo scroll "trascina" la camera lungo la spline, con un po' di inerzia.
+      smoothProgress.current = THREE.MathUtils.damp(smoothProgress.current, landingScroll.progress, 3, delta);
+      const t = THREE.MathUtils.clamp(smoothProgress.current, 0, 1);
+      path.position.getPoint(t, _pos);
+      path.target.getPoint(t, _target);
+      _pos.x += px * 1.5;
+      _pos.y += py * 0.8;
+    } else {
+      smoothProgress.current = 1;
+      const zone = ZONE_CONFIG[activeZone];
+      const shift = lateralShift(state.size.width);
+      _pos.set(zone.cameraPosition[0] + shift + px * 2.2, zone.cameraPosition[1] + py * 1.2, zone.cameraPosition[2]);
+      _target.set(zone.cameraTarget[0] + shift + px * 1.5, zone.cameraTarget[1] + py * 0.8, zone.cameraTarget[2]);
+    }
 
     // Lerp esponenziale, indipendente dal frame-rate.
-    const k = 1 - Math.exp(-delta * 2.2);
+    const k = 1 - Math.exp(-delta * (phase === 'landing' ? 4 : 2.2));
     state.camera.position.lerp(_pos, k);
     _look.lerp(_target, k);
     state.camera.lookAt(_look);
+
+    // La nebbia si "apre" quando siamo in alto nello spazio, si chiude sulla griglia.
+    const fog = state.scene.fog as THREE.Fog | null;
+    if (fog) {
+      const altitude = THREE.MathUtils.clamp((state.camera.position.y - 5) / 40, 0, 1);
+      fog.near = THREE.MathUtils.lerp(20, 45, altitude);
+      fog.far = THREE.MathUtils.lerp(62, 150, altitude);
+    }
   });
   return null;
 }
@@ -106,7 +155,7 @@ export default function Scene() {
       frameloop={isClassicMode ? 'never' : 'always'}
       className="!fixed inset-0"
       dpr={[1, 1.75]}
-      camera={{ position: [0, 16, 34], fov: 50, near: 0.1, far: 200 }}
+      camera={{ position: [0, 60, 90], fov: 50, near: 0.1, far: 260 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
     >
       <color attach="background" args={[PALETTE.bg]} />
@@ -122,7 +171,8 @@ export default function Scene() {
         <CyberFloor />
         <DataPillars />
         <CyberZones />
-        <Stars radius={90} depth={40} count={2500} factor={3} saturation={0} fade speed={0.6} />
+        <NeuralNetwork />
+        <Stars radius={120} depth={60} count={4000} factor={3} saturation={0} fade speed={0.6} />
         <Sparkles count={140} scale={[50, 12, 50]} size={2.5} speed={0.3} color={PALETTE.cyan} opacity={0.6} />
       </Suspense>
 
