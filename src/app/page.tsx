@@ -24,6 +24,7 @@ const HudOverlay = dynamic(() => import('@/components/hud/HudOverlay'), { ssr: f
 const Landing = dynamic(() => import('@/components/landing/Landing'), { ssr: false });
 
 function BootLoader() {
+  const setClassicMode = useCyberStore((s) => s.setClassicMode);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-cyber-bg font-mono text-cyber-cyan">
       <div className="flex flex-col items-center gap-3">
@@ -31,6 +32,13 @@ function BootLoader() {
           <span className="block h-full w-1/3 animate-[boot_1.2s_ease-in-out_infinite] bg-cyber-cyan shadow-[0_0_12px_#00F0FF]" />
         </span>
         <p className="text-xs tracking-[0.3em] uppercase">Initialising neural grid…</p>
+        {/* Compare dopo 8s solo via CSS: se la grafica 3D non parte, si passa alla versione testo. */}
+        <button
+          onClick={() => setClassicMode(true)}
+          className="mt-6 border border-cyber-cyan/40 px-4 py-2 text-[10px] tracking-[0.25em] opacity-0 animate-[fade-in_0.6s_ease-out_8s_forwards] hover:bg-cyber-cyan hover:text-cyber-bg"
+        >
+          TAKING TOO LONG? → TEXT MODE
+        </button>
       </div>
     </div>
   );
@@ -54,9 +62,14 @@ export default function Home() {
     // Fallback automatico: niente WebGL o "reduce motion" → vista classica.
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!hasWebGL() || prefersReducedMotion) setClassicMode(true);
-    // Link diretto a una zona (es. /#publications) → salta l'intro.
-    const hash = location.hash.slice(1);
-    if (isZone(hash)) enterGrid(hash);
+    // Link diretto a una zona (es. /#publications) → salta l'intro, anche se la pagina è già aperta.
+    const fromHash = () => {
+      const hash = location.hash.slice(1);
+      if (isZone(hash) && useCyberStore.getState().phase === 'landing') enterGrid(hash);
+    };
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    return () => window.removeEventListener('hashchange', fromHash);
   }, []);
 
   // Una volta montata, la scena 3D resta montata e viene solo nascosta:

@@ -279,7 +279,7 @@ export default function Scene() {
     <Canvas
       frameloop={isClassicMode ? 'never' : 'always'}
       className="!fixed inset-0"
-      dpr={[1, 1.75]}
+      dpr={[1, 1.5]}
       camera={{ position: [0, 60, 90], fov: 50, near: 0.1, far: 260 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}
     >

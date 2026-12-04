@@ -69,3 +69,10 @@ src/
 - Drag: orbita attorno alla zona attiva, con inerzia al rilascio (limiti in `ORBIT_LIMITS`).
 - Rotella: zoom. Doppio click o ⟲ nella nav: reset della vista.
 - `cameraInput` (store) è non reattivo; `wasDrag()` evita che un trascinamento venga letto come click su un'isola.
+
+## Aprire il dev server dal telefono
+
+`npm run dev -- -H 0.0.0.0` e poi `http://IP-DEL-PC:3000` dal telefono (stessa Wi-Fi).
+`allowedDevOrigins` in `next.config.ts` autorizza gli IP di rete locale: senza, Next 16 blocca
+le risorse di sviluppo e la pagina resta ferma sul loader. L'avviso "connessione non sicura"
+è normale su http in rete locale.
