@@ -28,10 +28,10 @@ src/
     ├── canvas/
     │   ├── Scene.tsx       # Canvas, fog, griglia infinita, Bloom/Vignette, CameraRig (lerp)
     │   ├── CyberZones.tsx  # 4 isole olografiche cliccabili + hover
-    │   └── (MarlAgents.tsx, CameraRig.tsx: sottocomponenti consigliati)
+    │       (CameraRig, Drone, ecc. sono sottocomponenti interni)
     ├── hud/
     │   ├── HudOverlay.tsx  # Nav zone, [ CLASSIC_TEXT_MODE ], controlli MARL
-    │   └── (PaperModal.tsx: modale olografico + Copy BibTeX)
+    │       (PaperModal con Copy BibTeX è dentro HudOverlay)
     └── classic/
         └── ClassicView.tsx # Vista accademica accessibile e stampabile
 ```
@@ -48,4 +48,4 @@ src/
 
 - `dynamic(..., { ssr: false })` funziona solo in Client Component: per questo page.tsx ha `'use client'`.
 - Fallback automatico alla Classic view se manca WebGL o con `prefers-reduced-motion`.
-- Scene, HudOverlay e ClassicView sono per ora stub minimi, così il progetto compila già.
+- La scena 3D resta montata quando si passa alla Classic view (frameloop "never"): ritorno istantaneo, zero GPU.

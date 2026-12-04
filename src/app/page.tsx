@@ -5,7 +5,7 @@
  * È un Client Component perché in Next.js (App Router) `dynamic(..., { ssr: false })`
  * è consentito solo lato client. Metadata e font restano in layout.tsx (Server Component).
  */
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useCyberStore } from '@/store/useCyberStore';
 import ClassicView from '@/components/classic/ClassicView';
@@ -51,17 +51,25 @@ export default function Home() {
     if (!hasWebGL() || prefersReducedMotion) setClassicMode(true);
   }, [setClassicMode]);
 
-  if (isClassicMode) {
-    return <ClassicView />;
-  }
+  // Una volta montata, la scena 3D resta montata e viene solo nascosta:
+  // il ritorno dalla Classic view è istantaneo e si evitano errori di unmount dei portali <Html>.
+  const [has3D, setHas3D] = useState(!isClassicMode);
+  if (!isClassicMode && !has3D) setHas3D(true);
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden bg-cyber-bg">
-      <Scene />
-      <HudOverlay />
-
-      {/* Contenuto testuale per screen reader e crawler mentre la scena 3D è attiva. */}
-      <h1 className="sr-only">Research portfolio — Reinforcement Learning &amp; Multi-Agent RL</h1>
-    </main>
+    <>
+      {isClassicMode && <ClassicView />}
+      {has3D && (
+        <main
+          className={`relative h-dvh w-full overflow-hidden bg-cyber-bg ${isClassicMode ? 'hidden' : ''}`}
+          aria-hidden={isClassicMode}
+        >
+          <Scene />
+          <HudOverlay />
+          {/* Contenuto testuale per screen reader e crawler mentre la scena 3D è attiva. */}
+          <h1 className="sr-only">Research portfolio — Reinforcement Learning &amp; Multi-Agent RL</h1>
+        </main>
+      )}
+    </>
   );
 }
