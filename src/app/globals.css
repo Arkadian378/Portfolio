@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cyber-bg: #05050A;
+  --color-cyber-cyan: #00F0FF;
+  --color-cyber-magenta: #FF0055;
+  --color-cyber-violet: #7000FF;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+@keyframes boot {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
+}
+
+html, body {
+  background: #05050A;
+}
+
+::selection {
+  background: #FF0055;
+  color: #05050A;
+}
