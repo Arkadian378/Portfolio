@@ -96,6 +96,42 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
  */
 export const landingScroll = { progress: 0 };
 
+/**
+ * Input di orbita della camera in modalità griglia (drag + rotella), anch'esso non reattivo.
+ * theta/phi = rotazione attorno alla zona (radianti), zoom = moltiplicatore della distanza.
+ * Le velocità danno l'inerzia quando si rilascia il mouse.
+ */
+export const cameraInput = {
+  dragging: false,
+  theta: 0,
+  phi: 0,
+  zoom: 1,
+  vTheta: 0,
+  vPhi: 0,
+  /** Pixel percorsi dall'ultimo pointerdown: serve a distinguere click e drag. */
+  dragDistance: 0,
+};
+
+export const ORBIT_LIMITS = {
+  theta: 1.25, // ~72° a destra/sinistra
+  phiMin: -0.45,
+  phiMax: 0.55,
+  zoomMin: 0.6,
+  zoomMax: 1.8,
+} as const;
+
+/** Riporta la camera alla vista "di default" della zona. */
+export const resetOrbit = () => {
+  cameraInput.theta = 0;
+  cameraInput.phi = 0;
+  cameraInput.zoom = 1;
+  cameraInput.vTheta = 0;
+  cameraInput.vPhi = 0;
+};
+
+/** True se l'ultimo gesto era un trascinamento (quindi il click va ignorato). */
+export const wasDrag = () => cameraInput.dragDistance > 6;
+
 // ─── Store ───────────────────────────────────────────────────────────────────
 
 interface CyberState {

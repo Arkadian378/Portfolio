@@ -10,13 +10,15 @@ import {
   GraduationCap,
   Mail,
   Power,
+  RotateCcw,
   Swords,
   Users,
 } from 'lucide-react';
 import { bio, contacts, projects, publicationsByYear } from '@/data/research';
-import { PALETTE, ZONES, ZONE_CONFIG, isZone, useCyberStore, type Zone } from '@/store/useCyberStore';
+import { PALETTE, ZONES, ZONE_CONFIG, isZone, resetOrbit, useCyberStore, type Zone } from '@/store/useCyberStore';
 import { HoloPanel, SectionTitle, ZONE_ICONS } from './primitives';
 import { PaperModal, ProjectModal } from './Modals';
+import CyberCursor from './CyberCursor';
 
 // ─── Header ─────────────────────────────────────────────────────────────────
 
@@ -172,7 +174,7 @@ function NavBar() {
       <p className="h-4 text-center text-[10px] tracking-[0.3em] text-white/50">
         {hoveredZone
           ? `> OPEN ${ZONE_CONFIG[hoveredZone].label} — ${ZONE_CONFIG[hoveredZone].description.toUpperCase()}`
-          : 'MOUSE TO LOOK · ← → OR 1–5 TO NAVIGATE · CLICK THE ISLANDS'}
+          : 'DRAG TO ORBIT · WHEEL TO ZOOM · ← → OR 1–5 TO NAVIGATE · CLICK THE ISLANDS'}
       </p>
       <div className="flex items-stretch gap-1">
         <button onClick={() => nextZone(-1)} className={arrow} aria-label="Previous zone">
@@ -205,6 +207,9 @@ function NavBar() {
         </HoloPanel>
         <button onClick={() => nextZone(1)} className={arrow} aria-label="Next zone">
           <ChevronRight size={18} />
+        </button>
+        <button onClick={resetOrbit} className={arrow} aria-label="Reset view" title="Reset view (double-click)">
+          <RotateCcw size={15} />
         </button>
       </div>
     </nav>
@@ -503,6 +508,7 @@ export default function HudOverlay() {
         <NavBar />
       </div>
 
+      <CyberCursor />
       {selectedPaper && <PaperModal key={selectedPaper.id} paper={selectedPaper} />}
       {selectedProject && <ProjectModal key={selectedProject.id} project={selectedProject} />}
     </div>

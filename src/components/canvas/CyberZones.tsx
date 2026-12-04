@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Float, Html, Trail } from '@react-three/drei';
 import { projects, publications, type Project } from '@/data/research';
-import { PALETTE, ZONE_CONFIG, useCyberStore, type Zone } from '@/store/useCyberStore';
+import { PALETTE, ZONE_CONFIG, useCyberStore, wasDrag, type Zone } from '@/store/useCyberStore';
 
 /** Colore "HDR": moltiplicato oltre 1 → supera la soglia del Bloom (con toneMapped={false}). */
 const neon = (hex: string, intensity = 2.5) => new THREE.Color(hex).multiplyScalar(intensity);
@@ -48,6 +48,7 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
   };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
+    if (wasDrag()) return;
     setActiveZone(zone);
   };
 
@@ -173,6 +174,7 @@ function PaperPanel({ index, total }: { index: number; total: number }) {
         }}
         onClick={(e) => {
           e.stopPropagation();
+          if (wasDrag()) return;
           selectPaper(paper);
         }}
       >
@@ -268,6 +270,7 @@ function Monolith({ project, index, total }: { project: Project; index: number; 
         }}
         onClick={(e) => {
           e.stopPropagation();
+          if (wasDrag()) return;
           selectProject(project);
         }}
       >

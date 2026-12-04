@@ -35,6 +35,7 @@ src/
     ├── hud/
     │   ├── HudOverlay.tsx  # Nav zone + frecce, minimappa, breadcrumb, pannelli zona, telemetria MARL, #hash
     │   ├── Modals.tsx      # PaperModal (Copy BibTeX, prev/next) e ProjectModal
+    │   ├── CyberCursor.tsx # Mirino HUD custom (si aggancia a isole e bottoni, croce durante il drag)
     │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
     └── classic/
@@ -62,3 +63,9 @@ src/
 3. "ENTER THE GRID", "SKIP_INTRO", un'isola o una card → `enterGrid(zone)` → `phase: 'grid'`, compare l'HUD.
 4. EXIT / ROOT nel breadcrumb → `exitToLanding()`: si torna in cima e la camera rivola nello spazio.
 5. Link diretti: `/#publications`, `/#projects`, … saltano l'intro.
+
+## Controlli camera nella griglia
+
+- Drag: orbita attorno alla zona attiva, con inerzia al rilascio (limiti in `ORBIT_LIMITS`).
+- Rotella: zoom. Doppio click o ⟲ nella nav: reset della vista.
+- `cameraInput` (store) è non reattivo; `wasDrag()` evita che un trascinamento venga letto come click su un'isola.
