@@ -43,7 +43,8 @@ src/
     │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
     ├── skills/
-    │   └── SkillMatrix.tsx    # Skill tree olografico (tilt 3D) + minigioco "Guess my build" con SYNC %
+    │   ├── SkillMatrix.tsx    # Skill tree olografico (tilt 3D) + minigioco "Guess my build" con SYNC %
+    │   └── SkillArt.tsx       # 18 illustrazioni SVG originali (una per skill, chiave = id della skill)
     ├── system/
     │   ├── CommandPalette.tsx # Ctrl/⌘+K: zone, paper, progetti, coautori, azioni (fuzzy search)
     │   └── SoundManager.tsx   # Collega eventi UI/store ai suoni, preferenza mute in localStorage
@@ -99,7 +100,7 @@ in modo pulito (con la navigazione client i portali `<Html>` di drei lanciano un
 
 ## Skill matrix
 
-Dati in `research.ts` (`skillTrees`, `skills`): ogni nodo ha livello reale, massimo, posizione
-(col/riga), prerequisiti (`parents`), icona lucide e prove (`evidence` → paper/progetti).
-Per aggiungere un'icona nuova va registrata nella mappa `ICONS` di `SkillMatrix.tsx`.
+Dati in `research.ts` (`skillTrees`, `skills`): ogni nodo ha nome in codice, frase, livello reale,
+massimo, posizione (col/riga), prerequisiti (`parents`) e prove obbligatorie (`evidence` → paper/progetti).
+L'illustrazione si sceglie per `id` in `SkillArt.tsx`: per una skill nuova aggiungi un motivo in `MOTIFS`.
 Minigioco: il visitatore ha gli stessi punti della build reale; SYNC % = 1 − errore / (2 × punti).

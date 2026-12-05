@@ -1,36 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import {
-  Bot,
-  Box,
-  Check,
-  Compass,
-  Cpu,
-  Database,
-  Flame,
-  Globe,
-  Infinity as InfinityIcon,
-  Lock,
-  Minus,
-  Network,
-  PenTool,
-  Plane,
-  Plus,
-  Radio,
-  Repeat,
-  RotateCcw,
-  ScanLine,
-  Server,
-  Share2,
-  Sigma,
-  Split,
-  Swords,
-  TrendingUp,
-  X,
-  Zap,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, Lock, Minus, Plus, RotateCcw, ScanLine, Share2, X } from 'lucide-react';
+import SkillArt from './SkillArt';
 import { bio, projects, publications, skillTrees, skills, type Skill, type SkillTreeId } from '@/data/research';
 import { PALETTE, useCyberStore } from '@/store/useCyberStore';
 import { CountUp, copyText, useIsMobile } from '@/components/hud/primitives';
@@ -45,21 +17,16 @@ import { sfx } from '@/lib/sfx';
  */
 
 const GOLD = '#F5C542';
-const COL_W = 104;
-const ROW_H = 118;
-const PAD_X = 52;
-const PAD_Y = 56;
+const COL_W = 122;
+const ROW_H = 138;
+const PAD_X = 62;
+const PAD_Y = 64;
 const TREE_W = COL_W * 2 + PAD_X * 2;
 const TREE_H = ROW_H * 2 + PAD_Y * 2;
 const TOTAL_POINTS = skills.reduce((s, k) => s + k.level, 0);
 const MAX_POINTS = skills.reduce((s, k) => s + k.max, 0);
 const BY_ID = new Map(skills.map((s) => [s.id, s]));
 
-// Mappa esplicita (import singoli = tree-shaking). Aggiungi qui le icone usate in research.ts.
-const ICONS: Record<string, LucideIcon> = {
-  Bot, Box, Compass, Database, Flame, Globe, Infinity: InfinityIcon, Network, PenTool, Plane,
-  Radio, Repeat, Server, Sigma, Split, Swords, TrendingUp, Zap,
-};
 const center = (s: Skill) => ({ x: PAD_X + s.col * COL_W, y: PAD_Y + s.row * ROW_H });
 
 type Levels = Record<string, number>;
@@ -122,8 +89,8 @@ const OCTAGON = 'polygon(22% 0, 78% 0, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0
 const NOTCHED = 'polygon(10% 0, 90% 0, 100% 10%, 100% 90%, 90% 100%, 10% 100%, 0 90%, 0 10%)';
 
 function SkillNode({ skill, value, reveal, locked, color, selected, onSelect, onAdd, onRemove, delay }: NodeView) {
-  const Icon = ICONS[skill.icon] ?? Cpu;
-  const size = skill.major ? 76 : 50;
+  const size = skill.major ? 90 : 62;
+  const [hover, setHover] = useState(false);
   const { x, y } = center(skill);
   const lit = value > 0;
   const c = locked ? '#5a1a2e' : color;
@@ -135,6 +102,8 @@ function SkillNode({ skill, value, reveal, locked, color, selected, onSelect, on
       style={{ left: x, top: y, transform: 'translate(-50%, -50%)', animation: `node-in .5s ${delay}ms both cubic-bezier(.2,.9,.3,1.3)` }}
     >
       <button
+        onPointerEnter={() => setHover(true)}
+        onPointerLeave={() => setHover(false)}
         onClick={(e) => {
           onSelect();
           if (e.shiftKey) onRemove();
@@ -146,6 +115,7 @@ function SkillNode({ skill, value, reveal, locked, color, selected, onSelect, on
           onRemove();
         }}
         aria-label={`${skill.name}: ${value}/${skill.max}${locked ? ', locked' : ''}`}
+        title={`${skill.codename} — ${skill.name}`}
         className="group relative block transition-transform duration-200 hover:scale-110"
         style={{ width: size, height: size }}
       >
@@ -175,14 +145,28 @@ function SkillNode({ skill, value, reveal, locked, color, selected, onSelect, on
           />
         )}
         <span className="absolute inset-0 grid place-items-center">
-          {locked ? (
-            <Lock size={size * 0.28} color={c} />
-          ) : (
-            <Icon size={size * 0.42} color={lit ? '#fff' : c} style={{ filter: lit ? `drop-shadow(0 0 6px ${c})` : 'none' }} />
-          )}
+          <span
+            className="skill-art-wrap"
+            style={{ color: lit ? '#fff7dd' : c, filter: lit ? `drop-shadow(0 0 4px ${c}) drop-shadow(0 0 10px ${c}88)` : 'none' }}
+          >
+            <SkillArt id={skill.id} size={size * (skill.major ? 0.7 : 0.7)} dim={!lit} />
+          </span>
         </span>
+        {locked && (
+          <span className="absolute -top-1 -right-1 grid h-5 w-5 place-items-center border bg-[#05050A]" style={{ borderColor: c }}>
+            <Lock size={10} color={c} />
+          </span>
+        )}
         {selected && <span className="absolute -inset-2 animate-pulse border border-dashed" style={{ borderColor: c, clipPath: skill.major ? OCTAGON : NOTCHED }} />}
       </button>
+
+      {/* nome in codice al passaggio del mouse */}
+      <div
+        className="pointer-events-none absolute bottom-full left-1/2 mb-2 hidden -translate-x-1/2 border bg-[#05050A]/90 px-2 py-0.5 font-mono text-[10px] tracking-[0.2em] whitespace-nowrap transition-opacity duration-200 md:block"
+        style={{ borderColor: c, color: c, textShadow: `0 0 6px ${c}`, opacity: hover ? 1 : 0 }}
+      >
+        {skill.codename}
+      </div>
 
       {/* contatore livelli */}
       <div
@@ -248,7 +232,8 @@ function Tree({
         </span>
       </div>
       <div className="relative" style={{ width: TREE_W, height: TREE_H }}>
-        <svg className="absolute inset-0" width={TREE_W} height={TREE_H}>
+        {/* Le tracce non intercettano mai i click destinati ai nodi. */}
+        <svg className="pointer-events-none absolute inset-0" width={TREE_W} height={TREE_H}>
           {nodes.flatMap((n) =>
             (n.parents ?? []).map((pid) => {
               const parent = BY_ID.get(pid)!;
@@ -325,9 +310,9 @@ function MatrixScreen({ initialMode }: { initialMode: 'explore' | 'guess' }) {
       cur.x += (tgt.x - cur.x) * 0.08;
       cur.y += (tgt.y - cur.y) * 0.08;
       // Su schermi grandi l'albero si ingrandisce per riempire lo spazio.
-      const scale = Math.min(1.4, Math.max(0.8, Math.min(window.innerWidth / 1150, (window.innerHeight - 230) / 330)));
+      const scale = Math.min(1.4, Math.max(0.8, Math.min(window.innerWidth / 1300, (window.innerHeight - 250) / 420)));
       if (tiltRef.current)
-        tiltRef.current.style.transform = `scale(${scale}) rotateX(${8 - cur.y * 6}deg) rotateY(${cur.x * 8}deg)`;
+        tiltRef.current.style.transform = `perspective(1400px) scale(${scale}) rotateX(${6 - cur.y * 3.5}deg) rotateY(${cur.x * 4.5}deg)`;
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -449,11 +434,11 @@ function MatrixScreen({ initialMode }: { initialMode: 'explore' | 'guess' }) {
       )}
 
       {/* Alberi con tilt 3D */}
-      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto py-6" style={{ perspective: 1400 }}>
+      <div className="relative flex min-h-0 flex-1 items-start justify-center overflow-auto py-6 md:items-center">
         <div
           ref={tiltRef}
           className="flex gap-6 lg:gap-14"
-          style={{ transformStyle: 'preserve-3d', transform: 'rotateX(8deg)' } as CSSProperties}
+          style={{ transform: 'perspective(1400px) rotateX(6deg)' } as CSSProperties}
         >
           {treesToShow.map((t) => (
             <Tree key={t.id} id={t.id} levels={levels} revealed={revealed} mode={mode} selected={selected} onSelect={setSelected} change={change} />
@@ -466,21 +451,29 @@ function MatrixScreen({ initialMode }: { initialMode: 'explore' | 'guess' }) {
       <footer className="flex flex-col gap-3 border-t px-4 py-3 md:flex-row md:items-center md:px-8" style={{ borderColor: `${accent}33` }}>
         <div className="min-h-[52px] flex-1">
           {sel ? (
-            <div className="animate-[fade-in_0.25s_ease-out]">
-              <div className="flex items-center gap-2 text-sm font-bold tracking-[0.15em]" style={{ color: accent }}>
-                {sel.name.toUpperCase()}
-                <span className="text-[10px] font-normal text-white/40">
-                  {mode === 'explore' || revealed ? `LVL ${sel.level}/${sel.max}` : `MAX ${sel.max}`}
-                </span>
+            <div className="flex animate-[fade-in_0.25s_ease-out] gap-4">
+              <div
+                className="hidden shrink-0 place-items-center border sm:grid"
+                style={{ width: 64, height: 64, borderColor: `${accent}66`, color: accent, background: `radial-gradient(circle, ${accent}22, transparent 70%)` }}
+              >
+                <SkillArt id={sel.id} size={48} />
               </div>
-              <p className="text-xs text-white/65">{mode === 'guess' && !revealed ? 'Is this one of my strengths?' : sel.description}</p>
-              {(mode === 'explore' || revealed) && sel.evidence && (
-                <div className="mt-1 flex flex-wrap gap-2 text-[10px] tracking-wider">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-baseline gap-x-3 text-base font-bold tracking-[0.2em]" style={{ color: accent, textShadow: `0 0 12px ${accent}88` }}>
+                  {sel.codename}
+                  <span className="text-[10px] font-normal tracking-[0.15em] text-white/50">
+                    {sel.name.toUpperCase()} · {mode === 'explore' || revealed ? `LVL ${sel.level}/${sel.max}` : `MAX ${sel.max}`}
+                  </span>
+                </div>
+                <p className="text-[11px] text-white/45 italic">“{sel.flavor}”</p>
+                <p className="text-xs text-white/70">{mode === 'guess' && !revealed ? 'Is this one of my strengths? Allocate and find out.' : sel.description}</p>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] tracking-wider">
+                  <span className="text-white/30">LINKED:</span>
                   {sel.evidence.papers?.map((id) => {
                     const p = publications.find((x) => x.id === id);
                     return p ? (
                       <button key={id} onClick={() => selectPaper(p)} className="text-cyber-cyan hover:underline">
-                        ▸ {p.venueShort}
+                        ▸ {p.venueShort} · {p.title.split(':')[0]}
                       </button>
                     ) : null;
                   })}
@@ -488,12 +481,12 @@ function MatrixScreen({ initialMode }: { initialMode: 'explore' | 'guess' }) {
                     const p = projects.find((x) => x.id === id);
                     return p ? (
                       <button key={id} onClick={() => selectProject(p)} className="text-[#c9a6ff] hover:underline">
-                        ▸ {p.title}
+                        ▸ PROJECT · {p.title}
                       </button>
                     ) : null;
                   })}
                 </div>
-              )}
+              </div>
             </div>
           ) : (
             <p className="text-[11px] tracking-[0.15em] text-white/35">

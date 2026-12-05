@@ -195,3 +195,14 @@ html { scroll-behavior: smooth; }
   from { background-position: 0 100%; }
   to { background-position: 0 0%; }
 }
+
+/* Glitch leggero sulle illustrazioni delle skill al passaggio del mouse */
+.skill-art-wrap { display: grid; place-items: center; }
+.group:hover .skill-art { animation: art-glitch 0.45s steps(2) 1; }
+@keyframes art-glitch {
+  0% { transform: translate(0, 0); filter: none; }
+  25% { transform: translate(-1.5px, 0.5px); filter: drop-shadow(2px 0 0 #FF0055) drop-shadow(-2px 0 0 #00F0FF); }
+  50% { transform: translate(1px, -0.5px); }
+  75% { transform: translate(-0.5px, 0); filter: drop-shadow(-1px 0 0 #FF0055) drop-shadow(1px 0 0 #00F0FF); }
+  100% { transform: none; filter: none; }
+}

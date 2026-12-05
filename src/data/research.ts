@@ -106,8 +106,12 @@ export type SkillTreeId = 'rl' | 'marl' | 'eng';
 export interface Skill {
   id: string;
   tree: SkillTreeId;
+  /** Nome "in codice" mostrato come titolo dell'impianto. */
+  codename: string;
   name: string;
   description: string;
+  /** Frase breve, tono da log di sistema. */
+  flavor: string;
   /** Livello reale (0..max). */
   level: number;
   max: number;
@@ -118,10 +122,8 @@ export interface Skill {
   row: number;
   /** Nodi che devono avere almeno 1 punto per sbloccare questo. */
   parents?: string[];
-  /** Nome di un'icona lucide-react (vedi SkillMatrix.tsx). */
-  icon: string;
-  /** Prove concrete della skill: id di pubblicazioni e progetti. */
-  evidence?: { papers?: string[]; projects?: string[] };
+  /** Prove concrete della skill: id di pubblicazioni e progetti (almeno una). */
+  evidence: { papers?: string[]; projects?: string[] };
 }
 
 export interface SkillTree {
@@ -409,7 +411,22 @@ export const projects: Project[] = [
     },
     metrics: [{ label: 'Drones', value: '8' }],
   },
+  {
+    id: 'neural-grid',
+    title: 'Neural Grid',
+    summary: 'This portfolio: a real-time 3D research hub built with Next.js and React Three Fiber.',
+    description:
+      'Scroll-driven landing, explorable holographic zones, a live multi-agent demo, a skill matrix game and ' +
+      'static paper pages, all driven by a single typed data file.',
+    stack: ['Next.js', 'React Three Fiber', 'Three.js', 'Zustand', 'Tailwind'],
+    tags: ['MARL'],
+    status: 'active',
+    year: 2026,
+    links: { github: 'https://github.com/your-handle/neural-grid' },
+    metrics: [{ label: 'Zones', value: '7' }],
+  },
 ];
+
 
 export const contacts: Contacts = {
   email: 'your.name@university.edu',
@@ -429,29 +446,137 @@ export const skillTrees: SkillTree[] = [
 ];
 
 export const skills: Skill[] = [
-  // RL core
-  { id: 'pg', tree: 'rl', name: 'Policy Gradients', description: 'PPO, A2C, SAC: from derivations to stable large-batch training.', level: 3, max: 3, major: true, col: 1, row: 0, icon: 'TrendingUp' },
-  { id: 'value', tree: 'rl', name: 'Value-Based RL', description: 'DQN family, distributional critics, target networks.', level: 2, max: 2, col: 0, row: 0, icon: 'Sigma' },
-  { id: 'mbrl', tree: 'rl', name: 'Model-Based RL', description: 'Latent world models and planning in imagination.', level: 2, max: 3, major: true, col: 1, row: 1, parents: ['pg'], icon: 'Globe', evidence: { papers: ['contrastive-world-2024'] } },
-  { id: 'offline', tree: 'rl', name: 'Offline RL', description: 'Pessimism, conservative critics, learning from fixed datasets.', level: 1, max: 2, col: 2, row: 1, parents: ['pg'], icon: 'Database', evidence: { papers: ['nash-offline-2025'] } },
-  { id: 'explore', tree: 'rl', name: 'Exploration', description: 'Intrinsic motivation and count-based bonuses.', level: 1, max: 3, major: true, col: 1, row: 2, parents: ['mbrl'], icon: 'Compass' },
-  { id: 'theory', tree: 'rl', name: 'RL Theory', description: 'Sample-complexity bounds and concentration arguments.', level: 1, max: 2, col: 0, row: 2, parents: ['explore'], icon: 'Infinity' },
+  // ── RL core ──
+  {
+    id: 'pg', tree: 'rl', codename: 'ASCENT_PROTOCOL', name: 'Policy Gradients',
+    description: 'PPO, A2C, SAC: from derivations to stable large-batch training.',
+    flavor: 'Follow the gradient. Never look down.',
+    level: 3, max: 3, major: true, col: 1, row: 0,
+    evidence: { papers: ['whisper-2025'], projects: ['marl-zoo'] },
+  },
+  {
+    id: 'value', tree: 'rl', codename: 'Q-LEDGER', name: 'Value-Based RL',
+    description: 'DQN family, distributional critics, target networks.',
+    flavor: 'Every action has a price. I keep the books.',
+    level: 2, max: 2, col: 0, row: 0,
+    evidence: { projects: ['marl-zoo'] },
+  },
+  {
+    id: 'mbrl', tree: 'rl', codename: 'DREAM_ENGINE', name: 'Model-Based RL',
+    description: 'Latent world models and planning in imagination.',
+    flavor: 'Simulate a thousand futures before breakfast.',
+    level: 2, max: 3, major: true, col: 1, row: 1, parents: ['pg'],
+    evidence: { papers: ['contrastive-world-2024'] },
+  },
+  {
+    id: 'offline', tree: 'rl', codename: 'COLD_STORAGE', name: 'Offline RL',
+    description: 'Pessimism, conservative critics, learning from fixed datasets.',
+    flavor: 'No new data. No problem. Trust nothing out of distribution.',
+    level: 1, max: 2, col: 2, row: 1, parents: ['pg'],
+    evidence: { papers: ['nash-offline-2025'] },
+  },
+  {
+    id: 'explore', tree: 'rl', codename: 'CURIOSITY_DRIVE', name: 'Exploration',
+    description: 'Intrinsic motivation and count-based bonuses.',
+    flavor: 'The map ends here. Good.',
+    level: 1, max: 3, major: true, col: 1, row: 2, parents: ['mbrl'],
+    evidence: { papers: ['contrastive-world-2024'], projects: ['cyber-arena'] },
+  },
+  {
+    id: 'theory', tree: 'rl', codename: 'BOUND_BREAKER', name: 'RL Theory',
+    description: 'Sample-complexity bounds and concentration arguments.',
+    flavor: 'With probability at least 1 − δ, it works.',
+    level: 1, max: 2, col: 0, row: 2, parents: ['explore'],
+    evidence: { papers: ['nash-offline-2025'] },
+  },
 
-  // Multi-agent
-  { id: 'ctde', tree: 'marl', name: 'CTDE', description: 'Centralised training, decentralised execution: MAPPO, QMIX and friends.', level: 3, max: 3, major: true, col: 1, row: 0, icon: 'Network', evidence: { projects: ['marl-zoo'] } },
-  { id: 'credit', tree: 'marl', name: 'Credit Assignment', description: 'Value decomposition and counterfactual baselines for large teams.', level: 3, max: 3, major: true, col: 1, row: 1, parents: ['ctde'], icon: 'Split', evidence: { papers: ['hypercredit-2026'] } },
-  { id: 'comm', tree: 'marl', name: 'Emergent Comm.', description: 'Learned, bandwidth-aware message passing between agents.', level: 2, max: 2, col: 0, row: 1, parents: ['ctde'], icon: 'Radio', evidence: { papers: ['whisper-2025'] } },
-  { id: 'games', tree: 'marl', name: 'Game Theory', description: 'Nash equilibria, zero-sum Markov games, exploitability.', level: 1, max: 2, col: 2, row: 1, parents: ['ctde'], icon: 'Swords', evidence: { papers: ['nash-offline-2025'] } },
-  { id: 'selfplay', tree: 'marl', name: 'Self-Play', description: 'Population-based training and league play.', level: 2, max: 3, major: true, col: 1, row: 2, parents: ['credit'], icon: 'Repeat', evidence: { projects: ['cyber-arena'] } },
-  { id: 'swarm', tree: 'marl', name: 'Swarm Sim2Real', description: 'Decentralised drone policies deployed on real hardware.', level: 1, max: 1, col: 2, row: 2, parents: ['selfplay'], icon: 'Plane', evidence: { papers: ['swarm-sim2real-2024'], projects: ['swarm-lab'] } },
+  // ── Multi-agent ──
+  {
+    id: 'ctde', tree: 'marl', codename: 'HIVE_LINK', name: 'CTDE',
+    description: 'Centralised training, decentralised execution: MAPPO, QMIX and friends.',
+    flavor: 'Train as one mind. Act as many.',
+    level: 3, max: 3, major: true, col: 1, row: 0,
+    evidence: { papers: ['hypercredit-2026'], projects: ['marl-zoo'] },
+  },
+  {
+    id: 'credit', tree: 'marl', codename: 'BLAME_SPLITTER', name: 'Credit Assignment',
+    description: 'Value decomposition and counterfactual baselines for large teams.',
+    flavor: 'The team won. Who actually did it?',
+    level: 3, max: 3, major: true, col: 1, row: 1, parents: ['ctde'],
+    evidence: { papers: ['hypercredit-2026'] },
+  },
+  {
+    id: 'comm', tree: 'marl', codename: 'WHISPER_NET', name: 'Emergent Comm.',
+    description: 'Learned, bandwidth-aware message passing between agents.',
+    flavor: 'They invented a language. It is mostly silence.',
+    level: 2, max: 2, col: 0, row: 1, parents: ['ctde'],
+    evidence: { papers: ['whisper-2025'] },
+  },
+  {
+    id: 'games', tree: 'marl', codename: 'NASH_GAMBIT', name: 'Game Theory',
+    description: 'Nash equilibria, zero-sum Markov games, exploitability.',
+    flavor: 'Nobody moves. Everybody loses a little less.',
+    level: 1, max: 2, col: 2, row: 1, parents: ['ctde'],
+    evidence: { papers: ['nash-offline-2025'] },
+  },
+  {
+    id: 'selfplay', tree: 'marl', codename: 'MIRROR_DUEL', name: 'Self-Play',
+    description: 'Population-based training and league play.',
+    flavor: 'My toughest opponent is yesterday’s checkpoint.',
+    level: 2, max: 3, major: true, col: 1, row: 2, parents: ['credit'],
+    evidence: { projects: ['cyber-arena'], papers: ['swarm-sim2real-2024'] },
+  },
+  {
+    id: 'swarm', tree: 'marl', codename: 'SWARM_CALL', name: 'Swarm Sim2Real',
+    description: 'Decentralised drone policies deployed on real hardware.',
+    flavor: 'Eight drones. One wind gust. Zero crashes.',
+    level: 1, max: 1, col: 2, row: 2, parents: ['selfplay'],
+    evidence: { papers: ['swarm-sim2real-2024'], projects: ['swarm-lab'] },
+  },
 
-  // Engineering
-  { id: 'torch', tree: 'eng', name: 'PyTorch', description: 'Custom training loops, profiling, mixed precision.', level: 3, max: 3, major: true, col: 1, row: 0, icon: 'Flame', evidence: { projects: ['marl-zoo'] } },
-  { id: 'jax', tree: 'eng', name: 'JAX / XLA', description: 'jit, vmap and pmap for fully vectorised environments.', level: 2, max: 3, major: true, col: 1, row: 1, parents: ['torch'], icon: 'Zap', evidence: { projects: ['cyber-arena'] } },
-  { id: 'hpc', tree: 'eng', name: 'HPC / SLURM', description: 'Multi-node sweeps and experiment orchestration.', level: 1, max: 2, col: 0, row: 1, parents: ['torch'], icon: 'Server' },
-  { id: 'ros', tree: 'eng', name: 'ROS 2', description: 'Bridging learned policies to real robots.', level: 1, max: 2, col: 2, row: 1, parents: ['torch'], icon: 'Bot', evidence: { projects: ['swarm-lab'] } },
-  { id: 'webgl', tree: 'eng', name: 'Three.js / R3F', description: 'You are looking at it.', level: 1, max: 3, major: true, col: 1, row: 2, parents: ['jax'], icon: 'Box' },
-  { id: 'writing', tree: 'eng', name: 'Paper Writing', description: 'LaTeX, figures that tell the story, rebuttals that land.', level: 2, max: 2, col: 0, row: 2, parents: ['hpc'], icon: 'PenTool' },
+  // ── Engineering ──
+  {
+    id: 'torch', tree: 'eng', codename: 'TORCHBEARER', name: 'PyTorch',
+    description: 'Custom training loops, profiling, mixed precision.',
+    flavor: 'Autograd is a lifestyle.',
+    level: 3, max: 3, major: true, col: 1, row: 0,
+    evidence: { projects: ['marl-zoo'], papers: ['hypercredit-2026'] },
+  },
+  {
+    id: 'jax', tree: 'eng', codename: 'VMAP_OVERDRIVE', name: 'JAX / XLA',
+    description: 'jit, vmap and pmap for fully vectorised environments.',
+    flavor: 'Ten thousand worlds per tick. Compiled.',
+    level: 2, max: 3, major: true, col: 1, row: 1, parents: ['torch'],
+    evidence: { projects: ['cyber-arena'] },
+  },
+  {
+    id: 'hpc', tree: 'eng', codename: 'CLUSTER_HYMN', name: 'HPC / SLURM',
+    description: 'Multi-node sweeps and experiment orchestration.',
+    flavor: 'sbatch --array=0-511 and go to sleep.',
+    level: 1, max: 2, col: 0, row: 1, parents: ['torch'],
+    evidence: { papers: ['hypercredit-2026'], projects: ['cyber-arena'] },
+  },
+  {
+    id: 'ros', tree: 'eng', codename: 'IRON_REFLEX', name: 'ROS 2',
+    description: 'Bridging learned policies to real robots.',
+    flavor: 'Latency is just another adversary.',
+    level: 1, max: 2, col: 2, row: 1, parents: ['torch'],
+    evidence: { projects: ['swarm-lab'], papers: ['swarm-sim2real-2024'] },
+  },
+  {
+    id: 'webgl', tree: 'eng', codename: 'NEON_ARCHITECT', name: 'Three.js / R3F',
+    description: 'Real-time 3D on the web. You are standing in it.',
+    flavor: 'If it does not glow, it is not finished.',
+    level: 1, max: 3, major: true, col: 1, row: 2, parents: ['jax'],
+    evidence: { projects: ['neural-grid'] },
+  },
+  {
+    id: 'writing', tree: 'eng', codename: 'INK_DAEMON', name: 'Paper Writing',
+    description: 'LaTeX, figures that tell the story, rebuttals that land.',
+    flavor: 'Reviewer 2 has been neutralised.',
+    level: 2, max: 2, col: 0, row: 2, parents: ['hpc'],
+    evidence: { papers: ['hypercredit-2026', 'whisper-2025'] },
+  },
 ];
 
 export const researchData: ResearchData = { bio, publications, projects, contacts };
