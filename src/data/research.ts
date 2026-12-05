@@ -42,6 +42,12 @@ export interface Publication {
   tags: ResearchTag[];
   links: ExternalLinks;
   bibtex: string;
+  /** TL;DR di una riga, usato nelle card e nella meta description. */
+  tldr?: string;
+  /** Contributi principali, mostrati come elenco nella pagina del paper. */
+  contributions?: string[];
+  /** Risultati chiave mostrati come "readout" nella pagina del paper. */
+  results?: { label: string; value: string }[];
   featured?: boolean;
   award?: string;
 }
@@ -187,6 +193,17 @@ export const publications: Publication[] = [
   year      = {2026},
   url       = {https://arxiv.org/abs/2601.00001}
 }`,
+    tldr: 'Value decomposition over learned hypergraphs: linear scaling, 3× sample efficiency.',
+    contributions: [
+      'A hypergraph factorisation of the joint Q-function that provably satisfies IGM.',
+      'A differentiable coalition-discovery module that learns hyperedges online.',
+      'State-of-the-art results on SMACv2 and Google Research Football with up to 27 agents.',
+    ],
+    results: [
+      { label: 'SMACv2 win rate', value: '+11.4%' },
+      { label: 'Sample efficiency', value: '3.1×' },
+      { label: 'Max agents', value: '27' },
+    ],
     featured: true,
   },
   {
@@ -217,6 +234,16 @@ export const publications: Publication[] = [
   year      = {2025},
   url       = {https://arxiv.org/abs/2505.00002}
 }`,
+    tldr: 'Agents learn what to say and when to stay silent: 72% fewer messages, same reward.',
+    contributions: [
+      'A gated message-passing architecture with a learned "speak / stay silent" decision.',
+      'An information-bottleneck regulariser that trades bandwidth for return.',
+      'Evaluation on predator-prey, traffic junction and multi-robot coverage.',
+    ],
+    results: [
+      { label: 'Messages sent', value: '−72%' },
+      { label: 'Return vs full comm.', value: '99.2%' },
+    ],
     featured: true,
     award: 'Spotlight',
   },
@@ -374,6 +401,25 @@ export const publicationsByYear = (): Publication[] =>
 
 export const featuredPublications = (): Publication[] =>
   publications.filter((p) => p.featured);
+
+/** Coautori aggregati da tutte le pubblicazioni (te escluso), ordinati per numero di paper. */
+export interface Collaborator {
+  name: string;
+  papers: Publication[];
+}
+
+export const collaborators = (): Collaborator[] => {
+  const map = new Map<string, Publication[]>();
+  for (const p of publications) {
+    for (const a of p.authors) {
+      if (a === bio.name) continue;
+      map.set(a, [...(map.get(a) ?? []), p]);
+    }
+  }
+  return [...map.entries()]
+    .map(([name, papers]) => ({ name, papers }))
+    .sort((a, b) => b.papers.length - a.papers.length || a.name.localeCompare(b.name));
+};
 
 export const getPublicationById = (id: string): Publication | undefined =>
   publications.find((p) => p.id === id);

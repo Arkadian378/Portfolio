@@ -173,3 +173,9 @@ html { scroll-behavior: smooth; }
 .cyber-cursor-on * {
   cursor: none !important;
 }
+
+/* Nel bottom sheet mobile i pannelli scorrono col sheet, non da soli */
+.mobile-sheet [class*='max-h-'] {
+  max-height: none;
+  overflow: visible;
+}

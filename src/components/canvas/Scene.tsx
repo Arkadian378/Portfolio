@@ -184,7 +184,12 @@ function CameraRig() {
       _sph.theta += _cur.theta;
       _sph.phi = THREE.MathUtils.clamp(_sph.phi - _cur.phi, 0.15, 1.5);
       _sph.radius *= _cur.zoom;
+      // Telefono in verticale: camera più lontana e inclinata così l'isola sta
+      // nella metà alta dello schermo, sopra il pannello a scheda.
+      const portrait = state.size.width < 768 && state.size.width < state.size.height;
+      if (portrait) _sph.radius *= 1.4;
       _pos.setFromSpherical(_sph).add(_target);
+      if (portrait) _target.y -= _sph.radius * 0.22;
 
       // Parallasse leggera col mouse (disattivata mentre si trascina).
       if (!cameraInput.dragging) {
@@ -278,7 +283,7 @@ export default function Scene() {
   return (
     <Canvas
       frameloop={isClassicMode ? 'never' : 'always'}
-      className="!fixed inset-0"
+      className="!fixed inset-0 touch-none"
       dpr={[1, 1.5]}
       camera={{ position: [0, 60, 90], fov: 50, near: 0.1, far: 260 }}
       gl={{ antialias: false, powerPreference: 'high-performance' }}

@@ -17,11 +17,14 @@ R3F 9.8.2 richiede react >=19 <19.4; postprocessing 6.39.6 richiede three <0.188
 ```
 src/
 ├── app/
+│   ├── papers/[id]/page.tsx # Pagina statica per ogni paper (SSG, meta Scholar, JSON-LD, BibTeX)
 │   ├── layout.tsx          # Server Component: metadata, font (Inter + JetBrains Mono)
 │   ├── globals.css         # Tailwind v4 @theme con la palette cyber-*
 │   └── page.tsx            # Client: dynamic(Scene/HUD/Landing, ssr:false) + fasi landing/grid/classic
 ├── data/
 │   └── research.ts         # Unica fonte dati: bio, pubblicazioni, progetti, contatti
+├── lib/
+│   └── sfx.ts              # Suoni HUD sintetizzati con Web Audio (nessun file audio)
 ├── store/
 │   └── useCyberStore.ts    # Zustand: activeZone, selectedPaper, isClassicMode, marlMode + ZONE_CONFIG
 └── components/
@@ -29,6 +32,7 @@ src/
     │   └── Landing.tsx     # Intro a scroll: menu, 5 sezioni con reveal, rail di avanzamento
     ├── canvas/
     │   ├── Scene.tsx       # Canvas, fog dinamica, griglia, Bloom/Vignette, CameraRig (spline in landing, lerp in grid)
+    │   ├── CollabNetwork.tsx # Grafo 3D dei coautori (zona collab), calcolato da research.ts
     │   ├── NeuralNetwork.tsx # Rete neurale 3D con impulsi, attraversata dalla camera durante la landing
     │   ├── CyberZones.tsx  # 5 isole olografiche cliccabili (hub, publications, projects, marl_arena, about)
     │       (CameraRig, Drone, ecc. sono sottocomponenti interni)
@@ -38,6 +42,9 @@ src/
     │   ├── CyberCursor.tsx # Mirino HUD custom (si aggancia a isole e bottoni, croce durante il drag)
     │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
+    ├── system/
+    │   ├── CommandPalette.tsx # Ctrl/⌘+K: zone, paper, progetti, coautori, azioni (fuzzy search)
+    │   └── SoundManager.tsx   # Collega eventi UI/store ai suoni, preferenza mute in localStorage
     └── classic/
         └── ClassicView.tsx # Vista accademica accessibile e stampabile
 ```
@@ -76,3 +83,14 @@ src/
 `allowedDevOrigins` in `next.config.ts` autorizza gli IP di rete locale: senza, Next 16 blocca
 le risorse di sviluppo e la pagina resta ferma sul loader. L'avviso "connessione non sicura"
 è normale su http in rete locale.
+
+## Telefono (< 768px)
+
+HUD dedicato: header compatto, scena nella metà alta, bottom sheet a 3 altezze (tap o swipe
+sulla maniglia) e tab bar con le 6 zone. La camera si allontana e si inclina per tenere l'isola
+sopra al pannello. Le etichette 3D delle zone sono nascoste (il nome è nell'header).
+
+## Nota sui link verso /papers
+
+Dalla scena 3D si usa `<a href>` e non `<Link>`: la navigazione completa smonta il Canvas
+in modo pulito (con la navigazione client i portali `<Html>` di drei lanciano un errore di removeChild).

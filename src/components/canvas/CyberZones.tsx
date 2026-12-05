@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Float, Html, Trail } from '@react-three/drei';
 import { projects, publications, type Project } from '@/data/research';
+import CollabNetwork from './CollabNetwork';
 import { PALETTE, ZONE_CONFIG, useCyberStore, wasDrag, type Zone } from '@/store/useCyberStore';
 
 /** Colore "HDR": moltiplicato oltre 1 → supera la soglia del Bloom (con toneMapped={false}). */
@@ -22,6 +23,8 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
   const setHoveredZone = useCyberStore((s) => s.setHoveredZone);
   const inGrid = useCyberStore((s) => s.phase === 'grid');
   const isActive = inGrid && activeZone === zone;
+  // Sul telefono il nome della zona è già nell'header: niente etichetta 3D.
+  const isMobile = useThree((s) => s.size.width < 768);
 
   const ringColor = useMemo(() => neon(cfg.color, 1.8), [cfg.color]);
 
@@ -73,7 +76,7 @@ function ZoneIsland({ zone, children }: { zone: Zone; children: ReactNode }) {
         {children}
       </group>
 
-      {inGrid && (
+      {inGrid && !isMobile && (
       <Html position={[0, 3.6, 0]} center distanceFactor={9} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
         <div
           className={`whitespace-nowrap border px-3 py-1 font-mono text-[13px] tracking-[0.25em] backdrop-blur-sm transition-all duration-300 ${
@@ -477,7 +480,7 @@ function DataLinks() {
   const geom = useMemo(() => {
     const hub = new THREE.Vector3(...ZONE_CONFIG.hub.position).setY(-1.2);
     const pts: number[] = [];
-    (['publications', 'projects', 'marl_arena', 'about'] as const).forEach((z) => {
+    (['publications', 'projects', 'marl_arena', 'collab', 'about'] as const).forEach((z) => {
       const p = new THREE.Vector3(...ZONE_CONFIG[z].position).setY(-1.2);
       pts.push(hub.x, hub.y, hub.z, p.x, p.y, p.z);
     });
@@ -511,6 +514,9 @@ export default function CyberZones() {
       </ZoneIsland>
       <ZoneIsland zone="marl_arena">
         <MarlArena />
+      </ZoneIsland>
+      <ZoneIsland zone="collab">
+        <CollabNetwork />
       </ZoneIsland>
       <ZoneIsland zone="about">
         <AboutNode />

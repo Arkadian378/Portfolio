@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BookOpen,
   ChevronLeft,
@@ -11,12 +11,16 @@ import {
   Mail,
   Power,
   RotateCcw,
+  Search,
   Swords,
+  Type,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
-import { bio, contacts, projects, publicationsByYear } from '@/data/research';
+import { bio, collaborators, contacts, projects, publicationsByYear } from '@/data/research';
 import { PALETTE, ZONES, ZONE_CONFIG, isZone, resetOrbit, useCyberStore, type Zone } from '@/store/useCyberStore';
-import { HoloPanel, SectionTitle, ZONE_ICONS } from './primitives';
+import { HoloPanel, SectionTitle, ZONE_ICONS, useIsMobile } from './primitives';
 import { PaperModal, ProjectModal } from './Modals';
 import CyberCursor from './CyberCursor';
 
@@ -120,6 +124,35 @@ function Minimap() {
   );
 }
 
+function PaletteButton({ compact = false }: { compact?: boolean }) {
+  const setPaletteOpen = useCyberStore((s) => s.setPaletteOpen);
+  return (
+    <button
+      onClick={() => setPaletteOpen(true)}
+      className="pointer-events-auto flex items-center gap-2 border border-white/20 px-3 py-2 text-[10px] tracking-[0.2em] text-white/60 transition hover:border-cyber-cyan hover:text-cyber-cyan"
+      aria-label="Open command palette"
+    >
+      <Search size={12} />
+      {!compact && <kbd className="hidden lg:inline">CTRL K</kbd>}
+    </button>
+  );
+}
+
+function SoundButton() {
+  const soundEnabled = useCyberStore((s) => s.soundEnabled);
+  const toggleSound = useCyberStore((s) => s.toggleSound);
+  return (
+    <button
+      onClick={toggleSound}
+      className="pointer-events-auto flex items-center border border-white/20 px-3 py-2 text-white/60 transition hover:border-cyber-cyan hover:text-cyber-cyan"
+      aria-label={soundEnabled ? 'Mute sounds' : 'Enable sounds'}
+      aria-pressed={soundEnabled}
+    >
+      {soundEnabled ? <Volume2 size={13} /> : <VolumeX size={13} />}
+    </button>
+  );
+}
+
 function Header() {
   const toggleClassicMode = useCyberStore((s) => s.toggleClassicMode);
   const exitToLanding = useCyberStore((s) => s.exitToLanding);
@@ -139,6 +172,8 @@ function Header() {
 
       <div className="flex flex-col items-end gap-3">
         <div className="flex gap-2">
+          <PaletteButton />
+          <SoundButton />
           <button
             onClick={exitToLanding}
             className="pointer-events-auto flex items-center gap-1.5 border border-white/20 px-3 py-2 text-[10px] tracking-[0.2em] text-white/60 transition hover:border-cyber-magenta hover:text-cyber-magenta"
@@ -174,7 +209,7 @@ function NavBar() {
       <p className="h-4 text-center text-[10px] tracking-[0.3em] text-white/50">
         {hoveredZone
           ? `> OPEN ${ZONE_CONFIG[hoveredZone].label} — ${ZONE_CONFIG[hoveredZone].description.toUpperCase()}`
-          : 'DRAG TO ORBIT · WHEEL TO ZOOM · ← → OR 1–5 TO NAVIGATE · CLICK THE ISLANDS'}
+          : 'DRAG TO ORBIT · WHEEL TO ZOOM · ← → OR 1–6 TO NAVIGATE · CTRL+K TO SEARCH'}
       </p>
       <div className="flex items-stretch gap-1">
         <button onClick={() => nextZone(-1)} className={arrow} aria-label="Previous zone">
@@ -398,6 +433,63 @@ function MarlPanel() {
   );
 }
 
+function CollabPanel() {
+  const selectedAuthor = useCyberStore((s) => s.selectedAuthor);
+  const selectAuthor = useCyberStore((s) => s.selectAuthor);
+  const selectPaper = useCyberStore((s) => s.selectPaper);
+  const list = collaborators();
+  const max = Math.max(...list.map((c) => c.papers.length));
+  const active = list.find((c) => c.name === selectedAuthor);
+
+  return (
+    <HoloPanel className="max-h-[58vh] overflow-y-auto p-5">
+      <SectionTitle code="04">COLLAB_NETWORK</SectionTitle>
+      <p className="mb-4 text-xs text-white/60">
+        {list.length} co-authors · tap a node or a name to trace joint work.
+      </p>
+      <ul className="mb-4 space-y-1.5">
+        {list.map((c) => {
+          const on = c.name === selectedAuthor;
+          return (
+            <li key={c.name}>
+              <button
+                onClick={() => selectAuthor(on ? null : c.name)}
+                className={`flex w-full items-center gap-3 px-2 py-1.5 text-left text-xs transition ${on ? 'bg-cyber-magenta/15' : 'hover:bg-white/5'}`}
+              >
+                <span className={`w-32 truncate ${on ? 'text-cyber-magenta' : 'text-white/85'}`}>{c.name}</span>
+                <span className="h-1 flex-1 bg-white/10">
+                  <span
+                    className="block h-full transition-all"
+                    style={{ width: `${(c.papers.length / max) * 100}%`, background: on ? PALETTE.magenta : PALETTE.cyan, boxShadow: `0 0 6px ${on ? PALETTE.magenta : PALETTE.cyan}` }}
+                  />
+                </span>
+                <span className="w-4 text-right text-white/50">{c.papers.length}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {active && (
+        <div className="animate-[hud-in_0.3s_ease-out]">
+          <SectionTitle code="04.1" color={PALETTE.magenta}>
+            JOINT_PAPERS
+          </SectionTitle>
+          <ul className="space-y-1.5">
+            {active.papers.map((p) => (
+              <li key={p.id}>
+                <button onClick={() => selectPaper(p)} className="w-full border-l-2 border-cyber-magenta/50 px-3 py-1.5 text-left text-xs text-white/80 hover:bg-cyber-magenta/10">
+                  <span className="mr-2 text-[10px] text-cyber-magenta">{p.venueShort}</span>
+                  {p.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </HoloPanel>
+  );
+}
+
 function AboutPanel() {
   const btn = 'flex items-center gap-1 border px-3 py-1.5 text-[11px] tracking-widest transition';
   return (
@@ -442,6 +534,7 @@ const PANELS: Record<Zone, () => ReactNode> = {
   publications: PublicationsPanel,
   projects: ProjectsPanel,
   marl_arena: MarlPanel,
+  collab: CollabPanel,
   about: AboutPanel,
 };
 
@@ -468,7 +561,7 @@ function useNavigationBindings() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useCyberStore.getState();
-      if (s.isClassicMode || s.selectedPaper || s.selectedProject || e.target instanceof HTMLInputElement) return;
+      if (s.isClassicMode || s.paletteOpen || s.selectedPaper || s.selectedProject || e.target instanceof HTMLInputElement) return;
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < ZONES.length) s.setActiveZone(ZONES[idx]);
       else if (e.key === 'ArrowRight') s.nextZone(1);
@@ -487,12 +580,151 @@ function useNavigationBindings() {
   }, []);
 }
 
+// ─── Layout telefono ────────────────────────────────────────────────────────
+// La scena occupa la parte alta; i contenuti stanno in un bottom sheet a 3 altezze
+// (chiuso / metà / pieno) sopra una tab bar con le zone.
+
+type SheetState = 'min' | 'half' | 'full';
+const SHEET_HEIGHT: Record<SheetState, string> = { min: '52px', half: '44dvh', full: '78dvh' };
+
+function MobileHeader() {
+  const exitToLanding = useCyberStore((s) => s.exitToLanding);
+  const toggleClassicMode = useCyberStore((s) => s.toggleClassicMode);
+  const activeZone = useCyberStore((s) => s.activeZone);
+  const cfg = ZONE_CONFIG[activeZone];
+  const btn = 'pointer-events-auto grid h-9 w-9 place-items-center border border-white/15 bg-cyber-bg/60 text-white/70 backdrop-blur-md';
+
+  return (
+    <header className="flex items-start justify-between p-3">
+      <div>
+        <div className="text-[9px] tracking-[0.3em] text-cyber-cyan/70">NEURAL_GRID</div>
+        <div className="text-sm font-bold tracking-[0.12em] text-white">{bio.name.toUpperCase()}</div>
+        <div className="text-[10px] tracking-[0.25em]" style={{ color: cfg.color }}>
+          {`${cfg.code} // ${cfg.label}`}
+        </div>
+      </div>
+      <div className="flex gap-1.5">
+        <PaletteButton compact />
+        <SoundButton />
+        <button onClick={toggleClassicMode} className={btn} aria-label="Classic text mode">
+          <Type size={14} />
+        </button>
+        <button onClick={exitToLanding} className={btn} aria-label="Back to intro">
+          <Power size={14} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+function MobileSheet() {
+  const activeZone = useCyberStore((s) => s.activeZone);
+  const [sheet, setSheet] = useState<SheetState>('half');
+  const startY = useRef<number | null>(null);
+  const Panel = PANELS[activeZone];
+
+  // Cambiando zona il pannello si riapre a metà.
+  const [prevZone, setPrevZone] = useState(activeZone);
+  if (prevZone !== activeZone) {
+    setPrevZone(activeZone);
+    if (sheet === 'min') setSheet('half');
+  }
+
+  const cycle = () => setSheet((s) => (s === 'min' ? 'half' : s === 'half' ? 'full' : 'min'));
+  const onTouchStart = (e: React.TouchEvent) => (startY.current = e.touches[0].clientY);
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (startY.current === null) return;
+    const dy = e.changedTouches[0].clientY - startY.current;
+    startY.current = null;
+    if (Math.abs(dy) < 12) return cycle();
+    setSheet((s) => (dy < 0 ? (s === 'min' ? 'half' : 'full') : s === 'full' ? 'half' : 'min'));
+  };
+
+  return (
+    <section
+      className="pointer-events-auto fixed inset-x-0 bottom-[62px] z-20 flex flex-col border-t border-cyber-cyan/30 bg-[#05050A]/90 backdrop-blur-xl transition-[height] duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"
+      style={{ height: SHEET_HEIGHT[sheet], boxShadow: '0 -10px 40px #00F0FF14' }}
+      aria-label="Zone details"
+    >
+      <button
+        onClick={cycle}
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+        className="flex shrink-0 flex-col items-center gap-1 py-2"
+        aria-label="Resize panel"
+      >
+        <span className="h-1 w-10 rounded-full bg-cyber-cyan/50" />
+        <span className="text-[9px] tracking-[0.3em] text-white/40">
+          {sheet === 'min' ? 'TAP TO EXPAND' : 'DRAG TO ORBIT ABOVE'}
+        </span>
+      </button>
+      <div key={activeZone} className="mobile-sheet min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-4 animate-[fade-in_0.4s_ease-out]">
+        <Panel />
+      </div>
+    </section>
+  );
+}
+
+function MobileTabBar() {
+  const activeZone = useCyberStore((s) => s.activeZone);
+  const setActiveZone = useCyberStore((s) => s.setActiveZone);
+  return (
+    <nav
+      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 grid h-[62px] grid-cols-6 border-t border-white/10 bg-[#05050A]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+      aria-label="Zones"
+    >
+      {ZONES.map((z) => {
+        const cfg = ZONE_CONFIG[z];
+        const Icon = ZONE_ICONS[z];
+        const on = z === activeZone;
+        return (
+          <button
+            key={z}
+            onClick={() => setActiveZone(z)}
+            aria-current={on ? 'page' : undefined}
+            className="relative flex flex-col items-center justify-center gap-1 text-[8px] tracking-[0.15em]"
+            style={{ color: on ? cfg.color : 'rgba(255,255,255,0.45)' }}
+          >
+            <span
+              className="absolute top-0 h-0.5 w-8 transition-all"
+              style={{ background: on ? cfg.color : 'transparent', boxShadow: on ? `0 0 10px ${cfg.color}` : 'none' }}
+            />
+            <Icon size={18} style={{ filter: on ? `drop-shadow(0 0 6px ${cfg.color})` : 'none' }} />
+            {cfg.label.split(/[_ /]/)[0]}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
 // ─── Overlay principale ─────────────────────────────────────────────────────
 
 export default function HudOverlay() {
   const selectedPaper = useCyberStore((s) => s.selectedPaper);
   const selectedProject = useCyberStore((s) => s.selectedProject);
+  const isMobile = useIsMobile();
   useNavigationBindings();
+
+  const modals = (
+    <>
+      {selectedPaper && <PaperModal key={selectedPaper.id} paper={selectedPaper} />}
+      {selectedProject && <ProjectModal key={selectedProject.id} project={selectedProject} />}
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <div className="animate-[fade-in_0.8s_ease-out] font-mono">
+        <div className="pointer-events-none fixed inset-x-0 top-0 z-20">
+          <MobileHeader />
+        </div>
+        <MobileSheet />
+        <MobileTabBar />
+        {modals}
+      </div>
+    );
+  }
 
   return (
     <div className="animate-[fade-in_0.8s_ease-out]">
@@ -509,8 +741,7 @@ export default function HudOverlay() {
       </div>
 
       <CyberCursor />
-      {selectedPaper && <PaperModal key={selectedPaper.id} paper={selectedPaper} />}
-      {selectedProject && <ProjectModal key={selectedProject.id} project={selectedProject} />}
+      {modals}
     </div>
   );
 }

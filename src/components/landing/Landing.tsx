@@ -102,6 +102,12 @@ function TopBar({ active }: { active: string }) {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => useCyberStore.getState().setPaletteOpen(true)}
+            className="hidden border border-white/15 px-3 py-2 text-[10px] tracking-[0.2em] text-white/50 hover:text-white sm:block"
+          >
+            CTRL K
+          </button>
           <button onClick={() => setClassicMode(true)} className="hidden px-3 py-2 text-[10px] tracking-[0.2em] text-white/50 hover:text-white sm:block">
             TEXT_MODE
           </button>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Boxes, Cpu, Network, User } from 'lucide-react';
+import { BookOpen, Boxes, Cpu, Network, Share2, User } from 'lucide-react';
 import { PALETTE, type Zone } from '@/store/useCyberStore';
 
 /** Pannello "vetro olografico" con angoli tagliati e bordi neon. */
@@ -45,6 +45,7 @@ export const ZONE_ICONS: Record<Zone, typeof Cpu> = {
   publications: BookOpen,
   projects: Boxes,
   marl_arena: Network,
+  collab: Share2,
   about: User,
 };
 
@@ -121,4 +122,17 @@ export async function copyText(text: string) {
     document.execCommand('copy');
     ta.remove();
   }
+}
+
+/** True sotto i 768px (telefono). Aggiornato al resize/rotazione. */
+export function useIsMobile() {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const update = () => setMobile(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return mobile;
 }

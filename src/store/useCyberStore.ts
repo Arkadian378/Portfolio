@@ -3,7 +3,7 @@ import type { Project, Publication } from '@/data/research';
 
 // ─── Tipi ────────────────────────────────────────────────────────────────────
 
-export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'about'] as const;
+export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'collab', 'about'] as const;
 export type Zone = (typeof ZONES)[number];
 
 export const isZone = (v: string): v is Zone => (ZONES as readonly string[]).includes(v);
@@ -77,10 +77,20 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
     cameraTarget: [12, -1, -5],
     color: PALETTE.magenta,
   },
+  collab: {
+    id: 'collab',
+    label: 'COLLAB_NET',
+    code: '04',
+    description: 'Co-author network',
+    position: [0, 1.5, -30],
+    cameraPosition: [0, 5, -19],
+    cameraTarget: [0, 1.8, -30],
+    color: PALETTE.cyan,
+  },
   about: {
     id: 'about',
     label: 'ABOUT / CV',
-    code: '04',
+    code: '05',
     description: 'Identity file · contacts',
     position: [7, 1, -18],
     cameraPosition: [7, 3.8, -8.5],
@@ -142,6 +152,10 @@ interface CyberState {
   selectedProject: Project | null;
   isClassicMode: boolean;
   marlMode: MarlMode;
+  /** Coautore evidenziato nel grafo delle collaborazioni. */
+  selectedAuthor: string | null;
+  paletteOpen: boolean;
+  soundEnabled: boolean;
 }
 
 interface CyberActions {
@@ -158,6 +172,9 @@ interface CyberActions {
   toggleClassicMode: () => void;
   setMarlMode: (mode: MarlMode) => void;
   toggleMarlMode: () => void;
+  selectAuthor: (name: string | null) => void;
+  setPaletteOpen: (open: boolean) => void;
+  toggleSound: () => void;
   reset: () => void;
 }
 
@@ -171,6 +188,9 @@ const initialState: CyberState = {
   selectedProject: null,
   isClassicMode: false,
   marlMode: 'cooperative',
+  selectedAuthor: null,
+  paletteOpen: false,
+  soundEnabled: true,
 };
 
 const closed = { selectedPaper: null, selectedProject: null } as const;
@@ -202,6 +222,17 @@ export const useCyberStore = create<CyberStore>()((set) => ({
   setMarlMode: (mode) => set({ marlMode: mode }),
   toggleMarlMode: () =>
     set((s) => ({ marlMode: s.marlMode === 'cooperative' ? 'competitive' : 'cooperative' })),
+
+  selectAuthor: (name) => set({ selectedAuthor: name }),
+  setPaletteOpen: (open) => set({ paletteOpen: open }),
+  toggleSound: () =>
+    set((s) => {
+      const soundEnabled = !s.soundEnabled;
+      try {
+        localStorage.setItem('ng-sound', soundEnabled ? '1' : '0');
+      } catch {}
+      return { soundEnabled };
+    }),
 
   reset: () => set(initialState),
 }));

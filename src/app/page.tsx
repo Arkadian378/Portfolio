@@ -22,6 +22,8 @@ const Scene = dynamic(() => import('@/components/canvas/Scene'), {
 });
 const HudOverlay = dynamic(() => import('@/components/hud/HudOverlay'), { ssr: false });
 const Landing = dynamic(() => import('@/components/landing/Landing'), { ssr: false });
+const CommandPalette = dynamic(() => import('@/components/system/CommandPalette'), { ssr: false });
+const SoundManager = dynamic(() => import('@/components/system/SoundManager'), { ssr: false });
 
 function BootLoader() {
   const setClassicMode = useCyberStore((s) => s.setClassicMode);
@@ -79,6 +81,8 @@ export default function Home() {
 
   return (
     <>
+      <SoundManager />
+      <CommandPalette />
       {isClassicMode && <ClassicView />}
       {has3D && (
         <div className={`relative w-full bg-cyber-bg ${isClassicMode ? 'hidden' : ''}`} aria-hidden={isClassicMode}>

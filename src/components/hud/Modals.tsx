@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Award, Check, Code, Copy, ExternalLink, X } from 'lucide-react';
+import { ArrowRight, Award, Check, Code, Copy, ExternalLink, X } from 'lucide-react';
 import { publications, type ExternalLinks, type Project, type Publication } from '@/data/research';
 import { PALETTE, useCyberStore } from '@/store/useCyberStore';
 import { HoloPanel, SectionTitle, copyText } from './primitives';
@@ -130,7 +130,16 @@ export function PaperModal({ paper }: { paper: Publication }) {
       <p className="mb-5 font-sans text-sm leading-relaxed text-white/85">{paper.abstract}</p>
 
       <Tags tags={paper.tags} />
-      <LinkButtons links={paper.links} />
+      <div className="flex flex-wrap items-start gap-2">
+        {/* <a> e non <Link>: navigazione completa, così il Canvas WebGL viene smontato in modo pulito. */}
+        <a
+          href={`/papers/${paper.id}`}
+          className="mb-5 flex items-center gap-1.5 border border-cyber-magenta bg-cyber-magenta/10 px-3 py-1.5 text-[11px] font-bold tracking-widest text-cyber-magenta transition hover:bg-cyber-magenta hover:text-cyber-bg"
+        >
+          FULL_PAGE <ArrowRight size={12} />
+        </a>
+        <LinkButtons links={paper.links} />
+      </div>
 
       <div className="mb-2 flex items-center justify-between">
         <span className="text-[11px] tracking-[0.3em] text-cyber-cyan/70">BIBTEX</span>

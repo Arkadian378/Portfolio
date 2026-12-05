@@ -119,7 +119,9 @@ export default function ClassicView() {
                   .map((p) => (
                     <li key={p.id} className="break-inside-avoid">
                       <p className="font-medium text-slate-900">
-                        {p.title}
+                        <a href={`/papers/${p.id}`} className="hover:underline">
+                          {p.title}
+                        </a>
                         {p.award && <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">{p.award}</span>}
                       </p>
                       <p className="text-sm"><Authors paper={p} /></p>
