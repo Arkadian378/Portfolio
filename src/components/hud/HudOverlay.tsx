@@ -7,12 +7,11 @@ import {
   ChevronRight,
   Code,
   Download,
-  GraduationCap,
   Mail,
   Power,
   RotateCcw,
   Search,
-  Swords,
+  Smile,
   Type,
   Users,
   Volume2,
@@ -20,10 +19,12 @@ import {
 } from 'lucide-react';
 import { bio, collaborators, contacts, projects, publicationsByYear, skillTrees, skills } from '@/data/research';
 import SkillMatrix from '@/components/skills/SkillMatrix';
-import { PALETTE, ZONES, ZONE_CONFIG, isZone, resetOrbit, useCyberStore, type Zone } from '@/store/useCyberStore';
+import { PALETTE, ZONES, ZONE_CONFIG, resetOrbit, useCyberStore, zoneFromHash, type Zone } from '@/store/useCyberStore';
 import { HoloPanel, SectionTitle, ZONE_ICONS, useIsMobile } from './primitives';
 import { PaperModal, ProjectModal } from './Modals';
 import CyberCursor from './CyberCursor';
+import ReplayPlayer from '@/components/replays/ReplayPlayer';
+import { NewsFeed, NewsTicker, Timeline } from './Chronicle';
 
 // ─── Header ─────────────────────────────────────────────────────────────────
 
@@ -257,7 +258,7 @@ function NavBar() {
 function HubPanel() {
   const setActiveZone = useCyberStore((s) => s.setActiveZone);
   return (
-    <HoloPanel className="p-5">
+    <HoloPanel className="max-h-[58vh] overflow-y-auto p-5">
       <SectionTitle code="00">SYSTEM_BRIEF</SectionTitle>
       <p className="mb-4 text-sm leading-relaxed text-white/85">{bio.tagline}</p>
       <div className="mb-4 grid grid-cols-3 gap-2 text-center">
@@ -274,7 +275,13 @@ function HubPanel() {
           </div>
         ))}
       </div>
-      <SectionTitle code="00.1">DIRECTORY</SectionTitle>
+      <SectionTitle code="00.1" color={PALETTE.magenta}>
+        INCOMING_TRANSMISSIONS
+      </SectionTitle>
+      <div className="mb-4">
+        <NewsFeed limit={3} />
+      </div>
+      <SectionTitle code="00.2">DIRECTORY</SectionTitle>
       <ul className="space-y-1">
         {ZONES.filter((z) => z !== 'hub').map((z) => {
           const cfg = ZONE_CONFIG[z];
@@ -352,84 +359,13 @@ function ProjectsPanel() {
   );
 }
 
-/** Telemetria dimostrativa: curva del ritorno episodico che si aggiorna in tempo reale. */
-function useTelemetry(mode: 'cooperative' | 'competitive') {
-  const [state, setState] = useState({ episode: 1337, returns: Array.from({ length: 40 }, (_, i) => 0.2 + i * 0.012) });
-  useEffect(() => {
-    const id = setInterval(() => {
-      setState((s) => {
-        const last = s.returns[s.returns.length - 1];
-        const target = mode === 'cooperative' ? 0.85 : 0.5;
-        const noise = ((Math.sin(s.episode * 12.9898) * 43758.5453) % 1) * (mode === 'cooperative' ? 0.04 : 0.15);
-        const next = Math.min(1, Math.max(0, last + (target - last) * 0.08 + noise));
-        return { episode: s.episode + 1, returns: [...s.returns.slice(1), next] };
-      });
-    }, 350);
-    return () => clearInterval(id);
-  }, [mode]);
-  return state;
-}
-
-function MarlPanel() {
-  const marlMode = useCyberStore((s) => s.marlMode);
-  const setMarlMode = useCyberStore((s) => s.setMarlMode);
-  const { episode, returns } = useTelemetry(marlMode);
-  const modes = [
-    { id: 'cooperative', label: 'COOPERATIVE', icon: Users, color: PALETTE.cyan, desc: 'Shared reward. Agents hold a formation around a moving common goal.' },
-    { id: 'competitive', label: 'COMPETITIVE', icon: Swords, color: PALETTE.magenta, desc: 'Zero-sum. One pursuer hunts the nearest evader; evaders flee along the boundary.' },
-  ] as const;
-  const color = marlMode === 'cooperative' ? PALETTE.cyan : PALETTE.magenta;
-  const path = returns.map((r, i) => `${i === 0 ? 'M' : 'L'}${(i / (returns.length - 1)) * 300},${60 - r * 55}`).join(' ');
-
+function ReplaysPanel() {
   return (
-    <HoloPanel className="p-5" color={PALETTE.magenta}>
+    <HoloPanel className="max-h-[58vh] overflow-y-auto p-5" color={PALETTE.magenta}>
       <SectionTitle code="03" color={PALETTE.magenta}>
-        MARL_ARENA // LIVE
+        AGENT_REPLAYS
       </SectionTitle>
-      <div className="mb-3 grid grid-cols-2 gap-2">
-        {modes.map((m) => {
-          const active = marlMode === m.id;
-          return (
-            <button
-              key={m.id}
-              onClick={() => setMarlMode(m.id)}
-              className="flex items-center justify-center gap-2 border py-2 text-[11px] tracking-[0.2em] transition"
-              style={{
-                borderColor: m.color,
-                color: active ? PALETTE.bg : m.color,
-                background: active ? m.color : 'transparent',
-                boxShadow: active ? `0 0 18px ${m.color}aa` : 'none',
-              }}
-            >
-              <m.icon size={14} /> {m.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mb-4 text-xs leading-relaxed text-white/70">{modes.find((m) => m.id === marlMode)?.desc}</p>
-
-      <SectionTitle code="03.1" color={PALETTE.magenta}>
-        TELEMETRY
-      </SectionTitle>
-      <div className="mb-2 grid grid-cols-3 gap-2 text-center text-[10px] tracking-widest text-white/50">
-        <div>
-          EPISODE
-          <div className="text-sm text-white">{episode}</div>
-        </div>
-        <div>
-          AGENTS
-          <div className="text-sm text-white">3</div>
-        </div>
-        <div>
-          RETURN
-          <div className="text-sm" style={{ color }}>
-            {returns[returns.length - 1].toFixed(3)}
-          </div>
-        </div>
-      </div>
-      <svg viewBox="0 0 300 62" className="h-16 w-full border border-white/10 bg-black/40">
-        <path d={path} fill="none" stroke={color} strokeWidth="1.5" style={{ filter: `drop-shadow(0 0 4px ${color})` }} />
-      </svg>
+      <ReplayPlayer />
     </HoloPanel>
   );
 }
@@ -549,23 +485,16 @@ function AboutPanel() {
   const btn = 'flex items-center gap-1 border px-3 py-1.5 text-[11px] tracking-widest transition';
   return (
     <HoloPanel className="max-h-[58vh] overflow-y-auto p-5" color={PALETTE.violet}>
-      <SectionTitle code="04" color={PALETTE.violetLight}>
+      <SectionTitle code="06" color={PALETTE.violetLight}>
         IDENTITY_FILE
       </SectionTitle>
       <p className="mb-4 text-sm leading-relaxed text-white/85">{bio.summary}</p>
-      <ul className="mb-4 space-y-2">
-        {[...bio.education, ...bio.experience].map((e) => (
-          <li key={e.role + e.period} className="flex gap-3 text-xs">
-            <GraduationCap size={14} className="mt-0.5 shrink-0 text-[#a970ff]" />
-            <div>
-              <div className="text-white">{e.role}</div>
-              <div className="text-white/50">
-                {e.institution} · {e.period}
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <SectionTitle code="06.1" color={PALETTE.violetLight}>
+        TRAJECTORY
+      </SectionTitle>
+      <div className="mb-4">
+        <Timeline />
+      </div>
       <div className="flex flex-wrap gap-2">
         <a href={bio.cvUrl} className={`${btn} border-[#a970ff] text-[#a970ff] hover:bg-[#a970ff] hover:text-cyber-bg`}>
           <Download size={12} /> CV.PDF
@@ -579,6 +508,16 @@ function AboutPanel() {
         <a href={contacts.googleScholar} target="_blank" rel="noreferrer" className={`${btn} border-cyber-cyan/60 text-cyber-cyan hover:bg-cyber-cyan hover:text-cyber-bg`}>
           <BookOpen size={12} /> SCHOLAR
         </a>
+        {contacts.huggingface && (
+          <a href={contacts.huggingface} target="_blank" rel="noreferrer" className={`${btn} border-[#F5C542]/70 text-[#F5C542] hover:bg-[#F5C542] hover:text-cyber-bg`}>
+            <Smile size={12} /> HUGGING FACE
+          </a>
+        )}
+        {contacts.linkedin && (
+          <a href={contacts.linkedin} target="_blank" rel="noreferrer" className={`${btn} border-cyber-cyan/60 text-cyber-cyan hover:bg-cyber-cyan hover:text-cyber-bg`}>
+            <Users size={12} /> LINKEDIN
+          </a>
+        )}
       </div>
     </HoloPanel>
   );
@@ -588,7 +527,7 @@ const PANELS: Record<Zone, () => ReactNode> = {
   hub: HubPanel,
   publications: PublicationsPanel,
   projects: ProjectsPanel,
-  marl_arena: MarlPanel,
+  replays: ReplaysPanel,
   collab: CollabPanel,
   skills: SkillsPanel,
   about: AboutPanel,
@@ -609,7 +548,7 @@ function ZonePanel() {
 function useNavigationBindings() {
   const activeZone = useCyberStore((s) => s.activeZone);
 
-  // Ogni zona ha un link diretto: /#publications, /#marl_arena, …
+  // Ogni zona ha un link diretto: /#publications, /#replays, … (#marl_arena resta valido)
   useEffect(() => {
     history.replaceState(null, '', `#${activeZone}`);
   }, [activeZone]);
@@ -624,8 +563,8 @@ function useNavigationBindings() {
       else if (e.key === 'ArrowLeft') s.nextZone(-1);
     };
     const onHash = () => {
-      const h = location.hash.slice(1);
-      if (isZone(h)) useCyberStore.getState().setActiveZone(h);
+      const z = zoneFromHash(location.hash);
+      if (z) useCyberStore.getState().setActiveZone(z);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('hashchange', onHash);
@@ -746,7 +685,7 @@ function MobileTabBar() {
               style={{ background: on ? cfg.color : 'transparent', boxShadow: on ? `0 0 10px ${cfg.color}` : 'none' }}
             />
             <Icon size={18} style={{ filter: on ? `drop-shadow(0 0 6px ${cfg.color})` : 'none' }} />
-            {cfg.label.split(/[_ /]/)[0]}
+            {z === 'publications' ? 'PAPERS' : cfg.label.split(/[_ /]/)[0]}
           </button>
         );
       })}
@@ -789,12 +728,15 @@ export default function HudOverlay() {
       <div className="hud-scanlines pointer-events-none fixed inset-0 z-10" />
       <div className="pointer-events-none fixed inset-3 z-10 border border-cyber-cyan/10" />
 
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col font-mono">
+      <div className="pointer-events-none fixed inset-0 bottom-6 z-20 flex flex-col font-mono">
         <Header />
         <div className="flex flex-1 items-center px-4 md:px-6">
           <ZonePanel />
         </div>
         <NavBar />
+      </div>
+      <div className="fixed inset-x-3 bottom-3 z-20 font-mono">
+        <NewsTicker />
       </div>
 
       <SkillMatrix />

@@ -1,14 +1,19 @@
 import { create } from 'zustand';
-import type { Project, Publication } from '@/data/research';
+import { agentReplays, type Project, type Publication } from '@/data/research';
 
 // ─── Tipi ────────────────────────────────────────────────────────────────────
 
-export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'collab', 'skills', 'about'] as const;
+export const ZONES = ['hub', 'publications', 'projects', 'replays', 'collab', 'skills', 'about'] as const;
 export type Zone = (typeof ZONES)[number];
 
 export const isZone = (v: string): v is Zone => (ZONES as readonly string[]).includes(v);
 
-export type MarlMode = 'cooperative' | 'competitive';
+/** Zona da un #hash, con i vecchi link (#marl_arena → #replays) ancora validi. */
+export const zoneFromHash = (hash: string): Zone | null => {
+  const h = hash.replace(/^#/, '');
+  if (h === 'marl_arena') return 'replays';
+  return isZone(h) ? h : null;
+};
 
 /** 'landing' = intro a scroll sopra la griglia · 'grid' = navigazione libera tra le zone. */
 export type Phase = 'landing' | 'grid';
@@ -67,14 +72,14 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
     cameraTarget: [-7, 1.5, -18],
     color: PALETTE.violetLight,
   },
-  marl_arena: {
-    id: 'marl_arena',
-    label: 'MARL_ARENA',
+  replays: {
+    id: 'replays',
+    label: 'REPLAYS',
     code: '03',
-    description: 'Live multi-agent simulation',
+    description: 'Agent footage · mini-player',
     position: [12, 0, -5],
-    cameraPosition: [12, 5.5, 3.5],
-    cameraTarget: [12, -1, -5],
+    cameraPosition: [11.2, 3, 5.2],
+    cameraTarget: [12.6, 1.3, -5],
     color: PALETTE.magenta,
   },
   collab: {
@@ -161,7 +166,8 @@ interface CyberState {
   selectedPaper: Publication | null;
   selectedProject: Project | null;
   isClassicMode: boolean;
-  marlMode: MarlMode;
+  /** Clip selezionata nel mini-player (id di agentReplays). */
+  activeReplay: string;
   /** Coautore evidenziato nel grafo delle collaborazioni. */
   selectedAuthor: string | null;
   paletteOpen: boolean;
@@ -182,8 +188,8 @@ interface CyberActions {
   closeProject: () => void;
   setClassicMode: (value: boolean) => void;
   toggleClassicMode: () => void;
-  setMarlMode: (mode: MarlMode) => void;
-  toggleMarlMode: () => void;
+  /** Seleziona una clip; con openZone porta anche la camera sulla zona REPLAYS. */
+  playReplay: (id: string, openZone?: boolean) => void;
   selectAuthor: (name: string | null) => void;
   setPaletteOpen: (open: boolean) => void;
   toggleSound: () => void;
@@ -201,7 +207,7 @@ const initialState: CyberState = {
   selectedPaper: null,
   selectedProject: null,
   isClassicMode: false,
-  marlMode: 'cooperative',
+  activeReplay: agentReplays[0]?.id ?? '',
   selectedAuthor: null,
   paletteOpen: false,
   soundEnabled: true,
@@ -234,9 +240,8 @@ export const useCyberStore = create<CyberStore>()((set) => ({
   setClassicMode: (value) => set({ isClassicMode: value, hoveredZone: null, ...closed }),
   toggleClassicMode: () => set((s) => ({ isClassicMode: !s.isClassicMode, hoveredZone: null, ...closed })),
 
-  setMarlMode: (mode) => set({ marlMode: mode }),
-  toggleMarlMode: () =>
-    set((s) => ({ marlMode: s.marlMode === 'cooperative' ? 'competitive' : 'cooperative' })),
+  playReplay: (id, openZone = false) =>
+    set(openZone ? { activeReplay: id, activeZone: 'replays', phase: 'grid', skillMatrix: null, ...closed } : { activeReplay: id }),
 
   selectAuthor: (name) => set({ selectedAuthor: name }),
   setPaletteOpen: (open) => set({ paletteOpen: open }),
@@ -257,7 +262,7 @@ export const useCyberStore = create<CyberStore>()((set) => ({
 
 /*
  * Nota performance: nei componenti 3D usa sempre selettori granulari,
- *   const marlMode = useCyberStore((s) => s.marlMode);
+ *   const activeReplay = useCyberStore((s) => s.activeReplay);
  * e dentro useFrame leggi lo stato senza re-render:
  *   useCyberStore.getState().activeZone
  */

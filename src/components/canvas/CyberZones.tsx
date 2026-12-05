@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Float, Html, Trail } from '@react-three/drei';
-import { projects, publications, type Project } from '@/data/research';
+import { Float, Html } from '@react-three/drei';
+import { agentReplays, isGif, projects, publications, type Project } from '@/data/research';
 import CollabNetwork from './CollabNetwork';
 import { PALETTE, ZONE_CONFIG, useCyberStore, wasDrag, type Zone } from '@/store/useCyberStore';
 
@@ -411,132 +411,123 @@ function SkillChip() {
   );
 }
 
-// ─── Arena MARL: 3 droni autonomi ───────────────────────────────────────────
+// ─── Replays: schermo olografico con la clip attiva ──────────────────────────
 
-const ARENA_R = 2.6;
-const N_AGENTS = 3;
+const SCREEN_W = 4.2;
+const SCREEN_H = SCREEN_W * (9 / 16);
 
-function Drone({ index, color }: { index: number; color: THREE.Color }) {
-  const ref = useRef<THREE.Group>(null);
-  const vel = useRef(new THREE.Vector3());
-  const stunUntil = useRef(0);
-  const tmp = useMemo(() => new THREE.Vector3(), []);
+/**
+ * Proietta la clip selezionata nel mini-player su uno schermo 3D.
+ * Video → VideoTexture (sempre muto); GIF → solo il poster (three non anima le gif).
+ */
+function ReplayScreen() {
+  const activeReplay = useCyberStore((s) => s.activeReplay);
+  const clip = agentReplays.find((r) => r.id === activeReplay) ?? agentReplays[0];
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const beam = useRef<THREE.Mesh>(null);
+  const glitch = useRef(0);
+  const magenta = useMemo(() => neon(PALETTE.magenta, 2.4), []);
+  const cyan = useMemo(() => neon(PALETTE.cyan, 1.6), []);
+
+  useEffect(() => {
+    const m = mat.current;
+    if (!m || !clip) return;
+    glitch.current = 1;
+    let tex: THREE.Texture | null = null;
+    let video: HTMLVideoElement | null = null;
+    let cancelled = false;
+
+    if (!isGif(clip.src)) {
+      video = document.createElement('video');
+      Object.assign(video, { src: clip.src, muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous' });
+      video.setAttribute('playsinline', '');
+      void video.play().catch(() => {});
+      tex = new THREE.VideoTexture(video);
+    } else if (clip.poster) {
+      tex = new THREE.TextureLoader().load(clip.poster, () => {
+        if (!cancelled) m.needsUpdate = true;
+      });
+    }
+    if (tex) tex.colorSpace = THREE.SRGBColorSpace;
+    m.map = tex;
+    m.needsUpdate = true;
+
+    return () => {
+      cancelled = true;
+      if (video) {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      }
+      tex?.dispose();
+    };
+  }, [clip]);
 
   useFrame((state, delta) => {
-    const g = ref.current;
-    if (!g) return;
-    const dt = Math.min(delta, 1 / 30);
-    const t = state.clock.elapsedTime;
-    const { marlMode } = useCyberStore.getState();
-    const siblings = g.parent?.children.filter((c) => c.userData.agent) ?? [];
-
-    if (marlMode === 'cooperative') {
-      // Formazione: gli agenti si distribuiscono equamente attorno a un obiettivo comune che si muove.
-      const goal = tmp.set(Math.cos(t * 0.5) * 0.9, 0, Math.sin(t * 0.7) * 0.9);
-      const a = t * 1.2 + (index / N_AGENTS) * Math.PI * 2;
-      goal.x += Math.cos(a) * 1.1;
-      goal.z += Math.sin(a) * 1.1;
-      vel.current.lerp(goal.sub(g.position).multiplyScalar(3), 0.08);
-    } else if (index === 0) {
-      // Competizione — inseguitore: punta l'evasore più vicino.
-      if (t < stunUntil.current) {
-        // Dopo una cattura resta "stordito" un attimo e rientra verso il centro.
-        vel.current.lerp(tmp.copy(g.position).multiplyScalar(-1.2), 0.05);
-      } else {
-        let nearest: THREE.Object3D | null = null;
-        let best = Infinity;
-        for (const s of siblings) {
-          if (s === g) continue;
-          const d = s.position.distanceTo(g.position);
-          if (d < best) {
-            best = d;
-            nearest = s;
-          }
-        }
-        if (nearest) {
-          vel.current.lerp(tmp.copy(nearest.position).sub(g.position).setY(0).setLength(3.1), 0.07);
-          if (best < 0.4) stunUntil.current = t + 1.2; // cattura!
-        }
-      }
-    } else {
-      // Competizione — evasori: fuggono dall'inseguitore girando attorno all'arena.
-      const hunter = siblings.find((s) => s.userData.agent === 1);
-      const desired = tmp.set(0, 0, 0);
-      if (hunter) {
-        const away = desired.copy(g.position).sub(hunter.position).setY(0);
-        const d = Math.max(away.length(), 0.001);
-        away.setLength(2.4 * THREE.MathUtils.clamp(2 / d, 0.5, 1.4));
-      }
-      const dir = index === 1 ? 1 : -1;
-      desired.x += -g.position.z * 0.7 * dir;
-      desired.z += g.position.x * 0.7 * dir;
-      // Spinta verso l'interno vicino al bordo: niente agenti incollati al muro.
-      const r = Math.hypot(g.position.x, g.position.z);
-      if (r > ARENA_R * 0.7) {
-        const push = ((r - ARENA_R * 0.7) / r) * 7;
-        desired.x -= g.position.x * push;
-        desired.z -= g.position.z * push;
-      }
-      vel.current.lerp(desired, 0.08);
+    const m = mat.current;
+    if (!m) return;
+    // Breve sfarfallio quando cambia clip.
+    glitch.current = Math.max(0, glitch.current - delta * 2.2);
+    const flicker = glitch.current > 0 ? Math.random() * glitch.current : 0;
+    m.color.setScalar(1.7 - flicker * 1.2);
+    if (beam.current) {
+      const bm = beam.current.material as THREE.MeshBasicMaterial;
+      bm.opacity = 0.022 + Math.sin(state.clock.elapsedTime * 2) * 0.008 + flicker * 0.12;
     }
-
-    g.position.addScaledVector(vel.current, dt);
-    // Confinamento nell'arena.
-    const r = Math.hypot(g.position.x, g.position.z);
-    if (r > ARENA_R) {
-      g.position.x *= ARENA_R / r;
-      g.position.z *= ARENA_R / r;
-      vel.current.multiplyScalar(-0.3);
-    }
-    g.position.y = Math.sin(t * 3 + index) * 0.12;
-    if (vel.current.lengthSq() > 0.001) g.rotation.y = Math.atan2(vel.current.x, vel.current.z);
-    g.children[0].rotation.y += dt * 6;
   });
 
   return (
-    <group ref={ref} userData={{ agent: index + 1 }} position={[Math.cos(index * 2) * 1.5, 0, Math.sin(index * 2) * 1.5]}>
-      <group>
-        <mesh>
-          <octahedronGeometry args={[0.14, 0]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
-        </mesh>
-        <mesh rotation-x={Math.PI / 2}>
-          <torusGeometry args={[0.24, 0.012, 6, 32]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
-        </mesh>
-      </group>
-      <Trail width={0.35} length={6} color={color} attenuation={(w) => w * w}>
-        <mesh>
-          <sphereGeometry args={[0.04, 8, 8]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
-        </mesh>
-      </Trail>
-    </group>
-  );
-}
-
-function MarlArena() {
-  const marlMode = useCyberStore((s) => s.marlMode);
-  const cyan = useMemo(() => neon(PALETTE.cyan, 2.2), []);
-  const magenta = useMemo(() => neon(PALETTE.magenta, 2.2), []);
-  const colors =
-    marlMode === 'cooperative' ? [cyan, cyan, cyan] : [magenta, cyan, cyan];
-
-  return (
-    <group position-y={-0.6}>
-      {/* Pavimento dell'arena */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.5}>
-        <circleGeometry args={[ARENA_R + 0.3, 64]} />
-        <meshBasicMaterial color="#0a0614" />
+    <group position-y={0.15}>
+      {/* Proiettore alla base e fascio di luce */}
+      <mesh position-y={-1.05}>
+        <cylinderGeometry args={[0.45, 0.6, 0.18, 6]} />
+        <meshStandardMaterial color="#14081f" metalness={0.8} roughness={0.3} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.49}>
-        <ringGeometry args={[ARENA_R + 0.2, ARENA_R + 0.3, 64]} />
-        <meshBasicMaterial color={marlMode === 'cooperative' ? PALETTE.cyan : PALETTE.magenta} transparent opacity={0.7} />
+      <mesh position-y={-0.95} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.32, 0.38, 6]} />
+        <meshBasicMaterial color={magenta} toneMapped={false} />
       </mesh>
-      <gridHelper args={[ARENA_R * 2, 12, '#3b1a66', '#1c0f33']} position-y={-0.48} />
-      {colors.map((c, i) => (
-        <Drone key={i} index={i} color={c} />
-      ))}
+      <mesh ref={beam} position={[0, 0.05, 0]}>
+        <cylinderGeometry args={[SCREEN_W * 0.38, 0.32, 2, 32, 1, true]} />
+        <meshBasicMaterial color={PALETTE.magenta} transparent opacity={0.08} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} />
+      </mesh>
+
+      <Float speed={1.4} floatIntensity={0.25} rotationIntensity={0.04}>
+        <group position-y={1.25 + SCREEN_H / 2 - 0.4} rotation-x={-0.06}>
+          {/* Schermo */}
+          <mesh>
+            <planeGeometry args={[SCREEN_W, SCREEN_H]} />
+            <meshBasicMaterial ref={mat} toneMapped={false} />
+          </mesh>
+          {/* Retro scuro */}
+          <mesh position-z={-0.03}>
+            <boxGeometry args={[SCREEN_W + 0.16, SCREEN_H + 0.16, 0.04]} />
+            <meshStandardMaterial color="#0a0612" metalness={0.7} roughness={0.4} />
+          </mesh>
+          {/* Cornice neon */}
+          <lineSegments position-z={0.01}>
+            <edgesGeometry args={[new THREE.PlaneGeometry(SCREEN_W + 0.1, SCREEN_H + 0.1)]} />
+            <lineBasicMaterial color={magenta} toneMapped={false} />
+          </lineSegments>
+          {/* Angoli e barra "REC" */}
+          {[-1, 1].map((sx) =>
+            [-1, 1].map((sy) => (
+              <mesh key={`${sx}${sy}`} position={[sx * (SCREEN_W / 2 + 0.12), sy * (SCREEN_H / 2 + 0.12), 0.02]}>
+                <planeGeometry args={[0.16, 0.16]} />
+                <meshBasicMaterial color={cyan} toneMapped={false} />
+              </mesh>
+            )),
+          )}
+          <mesh position={[-SCREEN_W / 2 + 0.25, SCREEN_H / 2 + 0.22, 0.02]}>
+            <circleGeometry args={[0.06, 16]} />
+            <meshBasicMaterial color={magenta} toneMapped={false} />
+          </mesh>
+          <mesh position={[0.2, SCREEN_H / 2 + 0.22, 0.02]}>
+            <planeGeometry args={[SCREEN_W - 1.2, 0.03]} />
+            <meshBasicMaterial color={cyan} toneMapped={false} transparent opacity={0.5} />
+          </mesh>
+        </group>
+      </Float>
     </group>
   );
 }
@@ -581,7 +572,7 @@ function DataLinks() {
   const geom = useMemo(() => {
     const hub = new THREE.Vector3(...ZONE_CONFIG.hub.position).setY(-1.2);
     const pts: number[] = [];
-    (['publications', 'projects', 'marl_arena', 'collab', 'skills', 'about'] as const).forEach((z) => {
+    (['publications', 'projects', 'replays', 'collab', 'skills', 'about'] as const).forEach((z) => {
       const p = new THREE.Vector3(...ZONE_CONFIG[z].position).setY(-1.2);
       pts.push(hub.x, hub.y, hub.z, p.x, p.y, p.z);
     });
@@ -613,8 +604,8 @@ export default function CyberZones() {
       <ZoneIsland zone="projects">
         <ProjectsVault />
       </ZoneIsland>
-      <ZoneIsland zone="marl_arena">
-        <MarlArena />
+      <ZoneIsland zone="replays">
+        <ReplayScreen />
       </ZoneIsland>
       <ZoneIsland zone="collab">
         <CollabNetwork />

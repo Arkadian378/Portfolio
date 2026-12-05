@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, Swords, Users } from 'lucide-react';
-import { bio, featuredPublications, projects, publications } from '@/data/research';
+import { ArrowRight, ChevronDown, Play } from 'lucide-react';
+import { agentReplays, bio, featuredPublications, projects, publications } from '@/data/research';
 import { PALETTE, ZONES, ZONE_CONFIG, landingScroll, useCyberStore } from '@/store/useCyberStore';
 import { CountUp, ScrambleText, ZONE_ICONS } from '@/components/hud/primitives';
 
@@ -16,7 +16,7 @@ const SECTIONS = [
   { id: 'boot', label: 'BOOT' },
   { id: 'mission', label: 'MISSION' },
   { id: 'research', label: 'RESEARCH' },
-  { id: 'arena', label: 'ARENA' },
+  { id: 'arena', label: 'REPLAYS' },
   { id: 'enter', label: 'ENTER' },
 ] as const;
 
@@ -280,23 +280,15 @@ function Research() {
 }
 
 function Arena() {
-  const setMarlMode = useCyberStore((s) => s.setMarlMode);
-  const setActiveZone = useCyberStore((s) => s.setActiveZone);
-  const launch = (m: 'cooperative' | 'competitive') => {
-    setMarlMode(m);
-    setActiveZone('marl_arena');
-  };
-  const cards = [
-    { m: 'cooperative', icon: Users, color: PALETTE.cyan, title: 'COOPERATE', text: 'Shared rewards, credit assignment, emergent communication. Agents that learn to act as a team.' },
-    { m: 'competitive', icon: Swords, color: PALETTE.magenta, title: 'COMPETE', text: 'Self-play, zero-sum games, equilibrium learning. Agents that learn by trying to beat each other.' },
-  ] as const;
+  const playReplay = useCyberStore((s) => s.playReplay);
+  const clips = agentReplays.slice(0, 3);
 
   return (
     <Section id="arena">
       {(shown) => (
-        <div className="max-w-3xl">
+        <div className="max-w-4xl">
           <Kicker code="03" color={PALETTE.violetLight}>
-            MULTI_AGENT_SYSTEMS
+            AGENT_REPLAYS
           </Kicker>
           <h2 className="mb-8 font-mono text-3xl font-bold text-white md:text-5xl">
             <ScrambleText text="ONE ENVIRONMENT." trigger={shown} />
@@ -305,30 +297,44 @@ function Arena() {
               <ScrambleText text="MANY MINDS." trigger={shown} />
             </span>
           </h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {cards.map((c, i) => (
-              <R i={2 + i * 2} key={c.m}>
+          <div className="grid gap-4 md:grid-cols-3">
+            {clips.map((c, i) => (
+              <R i={2 + i} key={c.id}>
                 <button
-                  onClick={() => launch(c.m)}
-                  className="group relative h-full w-full border bg-cyber-bg/70 p-6 text-left backdrop-blur-md transition duration-500 hover:-translate-y-1"
-                  style={{ borderColor: `${c.color}55` }}
+                  onClick={() => playReplay(c.id, true)}
+                  className="group relative block h-full w-full border bg-cyber-bg/70 text-left backdrop-blur-md transition duration-500 hover:-translate-y-1"
+                  style={{ borderColor: `${PALETTE.magenta}55` }}
                 >
-                  <c.icon size={28} style={{ color: c.color, filter: `drop-shadow(0 0 8px ${c.color})` }} />
-                  <h3 className="mt-4 mb-2 font-mono text-xl font-bold tracking-[0.2em]" style={{ color: c.color }}>
-                    {c.title}
-                  </h3>
-                  <p className="mb-6 text-sm leading-relaxed text-white/65">{c.text}</p>
-                  <span className="font-mono text-[11px] tracking-[0.25em] text-white/60 transition group-hover:text-white">
-                    ▶ RUN_LIVE_DEMO
-                  </span>
+                  <div className="relative aspect-video overflow-hidden">
+                    {c.poster && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.poster} alt="" className="h-full w-full object-cover opacity-75 transition duration-500 group-hover:scale-105 group-hover:opacity-100" />
+                    )}
+                    <span className="hud-scanlines absolute inset-0 opacity-50" />
+                    <span className="absolute inset-0 flex items-center justify-center">
+                      <span className="flex h-11 w-11 items-center justify-center border border-cyber-magenta bg-black/50 text-cyber-magenta transition group-hover:bg-cyber-magenta group-hover:text-cyber-bg">
+                        <Play size={18} />
+                      </span>
+                    </span>
+                    <span className="absolute left-2 top-2 font-mono text-[9px] tracking-[0.2em] text-white/70">CAM_{String(i + 1).padStart(2, '0')}</span>
+                  </div>
+                  <div className="p-4">
+                    <h3 className="font-mono text-sm font-bold tracking-[0.15em] text-white">{c.title.toUpperCase()}</h3>
+                    <p className="mt-1 font-mono text-[10px] tracking-[0.15em] text-cyber-magenta">{c.env}</p>
+                  </div>
                   <span
                     className="pointer-events-none absolute inset-0 opacity-0 transition duration-500 group-hover:opacity-100"
-                    style={{ boxShadow: `inset 0 0 40px ${c.color}33, 0 0 30px ${c.color}33` }}
+                    style={{ boxShadow: `inset 0 0 40px ${PALETTE.magenta}33, 0 0 30px ${PALETTE.magenta}33` }}
                   />
                 </button>
               </R>
             ))}
           </div>
+          <R i={6} className="mt-6">
+            <button onClick={() => playReplay(agentReplays[0]?.id ?? '', true)} className="font-mono text-[11px] tracking-[0.3em] text-white/50 transition hover:text-cyber-magenta">
+              OPEN ALL {agentReplays.length} REPLAYS →
+            </button>
+          </R>
         </div>
       )}
     </Section>

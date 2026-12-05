@@ -34,14 +34,17 @@ src/
     │   ├── Scene.tsx       # Canvas, fog dinamica, griglia, Bloom/Vignette, CameraRig (spline in landing, lerp in grid)
     │   ├── CollabNetwork.tsx # Grafo 3D dei coautori (zona collab), calcolato da research.ts
     │   ├── NeuralNetwork.tsx # Rete neurale 3D con impulsi, attraversata dalla camera durante la landing
-    │   ├── CyberZones.tsx  # 5 isole olografiche cliccabili (hub, publications, projects, marl_arena, about)
+    │   ├── CyberZones.tsx  # Isole olografiche cliccabili (hub, publications, projects, replays, collab, skills, about)
     │       (CameraRig, Drone, ecc. sono sottocomponenti interni)
     ├── hud/
     │   ├── HudOverlay.tsx  # Nav zone + frecce, minimappa, breadcrumb, pannelli zona, telemetria MARL, #hash
+    │   ├── Chronicle.tsx   # NewsFeed (hub), NewsTicker (barra in basso), Timeline (about)
     │   ├── Modals.tsx      # PaperModal (Copy BibTeX, prev/next) e ProjectModal
     │   ├── CyberCursor.tsx # Mirino HUD custom (si aggancia a isole e bottoni, croce durante il drag)
     │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
+    ├── replays/
+    │   └── ReplayPlayer.tsx   # Mini-player video/GIF degli agenti, playlist, modalità cinema (Esc)
     ├── skills/
     │   ├── SkillMatrix.tsx    # Skill tree olografico (tilt 3D) + minigioco "Guess my build" con SYNC %
     │   └── SkillArt.tsx       # 18 illustrazioni SVG originali (una per skill, chiave = id della skill)
@@ -104,3 +107,15 @@ Dati in `research.ts` (`skillTrees`, `skills`): ogni nodo ha nome in codice, fra
 massimo, posizione (col/riga), prerequisiti (`parents`) e prove obbligatorie (`evidence` → paper/progetti).
 L'illustrazione si sceglie per `id` in `SkillArt.tsx`: per una skill nuova aggiungi un motivo in `MOTIFS`.
 Minigioco: il visitatore ha gli stessi punti della build reale; SYNC % = 1 − errore / (2 × punti).
+
+## Replays, news e timeline
+
+Tutto in `research.ts`:
+- `agentReplays`: clip del mini-player (zona 03 REPLAYS, ha sostituito l'arena MARL; `/#marl_arena` porta lì).
+  Metti i file in `public/replays/` e indica `src` (mp4/webm consigliati, anche gif) e `poster` (jpg).
+  La clip attiva viene proiettata anche sullo schermo 3D dell'isola (le gif mostrano solo il poster).
+  Per convertire una gif: `ffmpeg -i run.gif -movflags +faststart -pix_fmt yuv420p run.mp4`.
+- `news`: data ISO, tipo (paper/talk/award/release/event), testo, e facoltativi `paperId`/`projectId`/`link`.
+  Si ordinano da sole; compaiono nell'hub, nel ticker in basso (desktop), nella command palette e nella vista classica.
+- `timeline`: tappe con `start`/`end` ('YYYY' o 'YYYY-MM', `end: 'present'` se in corso) e `kind`
+  (education/lab/conference/award/teaching). Compare nel pannello ABOUT e nella vista classica.

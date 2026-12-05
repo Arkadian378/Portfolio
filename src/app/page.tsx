@@ -12,7 +12,7 @@
  */
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { isZone, useCyberStore } from '@/store/useCyberStore';
+import { useCyberStore, zoneFromHash } from '@/store/useCyberStore';
 import ClassicView from '@/components/classic/ClassicView';
 
 // Il Canvas WebGL non deve mai essere renderizzato sul server → niente errori di hydration.
@@ -66,8 +66,8 @@ export default function Home() {
     if (!hasWebGL() || prefersReducedMotion) setClassicMode(true);
     // Link diretto a una zona (es. /#publications) → salta l'intro, anche se la pagina è già aperta.
     const fromHash = () => {
-      const hash = location.hash.slice(1);
-      if (isZone(hash) && useCyberStore.getState().phase === 'landing') enterGrid(hash);
+      const zone = zoneFromHash(location.hash);
+      if (zone && useCyberStore.getState().phase === 'landing') enterGrid(zone);
     };
     fromHash();
     window.addEventListener('hashchange', fromHash);

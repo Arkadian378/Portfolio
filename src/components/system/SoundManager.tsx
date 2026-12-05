@@ -45,7 +45,7 @@ export default function SoundManager() {
       if ((!s.selectedPaper && prev.selectedPaper) || (!s.selectedProject && prev.selectedProject)) sfx('close');
       if (s.paletteOpen !== prev.paletteOpen) sfx(s.paletteOpen ? 'open' : 'close');
       if (s.hoveredZone && s.hoveredZone !== prev.hoveredZone) sfx('hover');
-      if (s.marlMode !== prev.marlMode || s.isClassicMode !== prev.isClassicMode) sfx('toggle');
+      if (s.activeReplay !== prev.activeReplay || s.isClassicMode !== prev.isClassicMode) sfx('toggle');
     });
     setSfxEnabled(useCyberStore.getState().soundEnabled);
 

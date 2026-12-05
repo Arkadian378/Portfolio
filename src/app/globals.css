@@ -206,3 +206,48 @@ html { scroll-behavior: smooth; }
   75% { transform: translate(-0.5px, 0); filter: drop-shadow(-1px 0 0 #FF0055) drop-shadow(1px 0 0 #00F0FF); }
   100% { transform: none; filter: none; }
 }
+
+/* ─── Replays / news / timeline ─────────────────────────────────────────── */
+@keyframes replay-glitch {
+  0% { opacity: 0; filter: hue-rotate(90deg) contrast(2); transform: translateX(-6px) skewX(8deg); clip-path: inset(10% 0 60% 0); }
+  30% { opacity: 1; transform: translateX(5px); clip-path: inset(40% 0 20% 0); }
+  60% { filter: hue-rotate(-60deg); transform: translateX(-2px); clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; filter: none; transform: none; clip-path: inset(0 0 0 0); }
+}
+.replay-vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+}
+.replay-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 0, 85, 0.07) 50%, transparent 100%);
+  background-size: 100% 220%;
+  animation: replay-roll 5s linear infinite;
+}
+@keyframes replay-roll {
+  from { background-position: 0 -120%; }
+  to { background-position: 0 120%; }
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.news-ticker-track {
+  animation: ticker 45s linear infinite;
+  width: max-content;
+}
+.news-ticker:hover .news-ticker-track {
+  animation-play-state: paused;
+}
+.timeline-rail {
+  background: linear-gradient(180deg, #00f0ff 0%, #a970ff 50%, rgba(255, 0, 85, 0.2) 100%);
+  box-shadow: 0 0 6px #00f0ff88;
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track,
+  .replay-screen::after {
+    animation: none;
+  }
+}

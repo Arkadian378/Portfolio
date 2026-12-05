@@ -68,12 +68,54 @@ export interface Project {
   metrics?: { label: string; value: string }[];
 }
 
-export interface TimelineEntry {
-  period: string;
-  role: string;
-  institution: string;
-  location: string;
+/** Tappa del percorso: studi, lab, conferenze, premi, insegnamento. */
+export type TimelineKind = 'education' | 'lab' | 'conference' | 'award' | 'teaching';
+
+export interface TimelineEvent {
+  id: string;
+  /** Inizio, formato 'YYYY' o 'YYYY-MM'. */
+  start: string;
+  /** Fine ('YYYY' / 'YYYY-MM'); ometti per eventi puntuali, usa 'present' se è in corso. */
+  end?: string;
+  kind: TimelineKind;
+  title: string;
+  place: string;
+  location?: string;
   description?: string;
+  link?: string;
+}
+
+/** News mostrate nell'hub, nel ticker e nella vista classica (più recenti in alto in automatico). */
+export type NewsKind = 'paper' | 'talk' | 'award' | 'release' | 'event';
+
+export interface NewsItem {
+  /** Data ISO 'YYYY-MM-DD'. */
+  date: string;
+  kind: NewsKind;
+  text: string;
+  /** Collega la news a un paper o progetto: si apre la sua scheda. */
+  paperId?: string;
+  projectId?: string;
+  link?: string;
+}
+
+/**
+ * Clip dei tuoi agenti per il mini-player.
+ * src: file in /public (es. '/replays/mio-run.mp4') oppure URL. Formati: mp4/webm (consigliati) o gif.
+ * Le GIF si vedono nel player ma sullo schermo 3D compare solo il poster.
+ */
+export interface AgentReplay {
+  id: string;
+  title: string;
+  env: string;
+  description: string;
+  src: string;
+  /** Immagine di anteprima (jpg/png). Consigliata, soprattutto per le gif. */
+  poster?: string;
+  agents: number;
+  tags: ResearchTag[];
+  paperId?: string;
+  projectId?: string;
 }
 
 export interface Bio {
@@ -85,8 +127,6 @@ export interface Bio {
   tagline: string;
   summary: string;
   interests: string[];
-  education: TimelineEntry[];
-  experience: TimelineEntry[];
   cvUrl: string;
   avatarUrl?: string;
 }
@@ -96,6 +136,7 @@ export interface Contacts {
   github: string;
   googleScholar: string;
   linkedin?: string;
+  huggingface?: string;
   x?: string;
   orcid?: string;
   website?: string;
@@ -160,37 +201,6 @@ export const bio: Bio = {
     'Emergent Communication',
     'Offline & Sample-Efficient RL',
     'Game-Theoretic Learning',
-  ],
-  education: [
-    {
-      period: '2023 — present',
-      role: 'PhD in Computer Science',
-      institution: 'Università di Esempio',
-      location: 'Milano, IT',
-      description: 'Thesis: Scalable credit assignment for large cooperative agent teams.',
-    },
-    {
-      period: '2021 — 2023',
-      role: 'MSc in Artificial Intelligence',
-      institution: 'Politecnico di Esempio',
-      location: 'Torino, IT',
-      description: '110/110 cum laude. Thesis on graph-based communication in MARL.',
-    },
-  ],
-  experience: [
-    {
-      period: 'Summer 2025',
-      role: 'Research Intern — Multi-Agent Systems',
-      institution: 'Example AI Lab',
-      location: 'London, UK',
-      description: 'Large-scale self-play for mixed cooperative-competitive environments.',
-    },
-    {
-      period: '2023 — present',
-      role: 'Teaching Assistant — Reinforcement Learning',
-      institution: 'Università di Esempio',
-      location: 'Milano, IT',
-    },
   ],
   cvUrl: '/cv.pdf',
 };
@@ -433,9 +443,92 @@ export const contacts: Contacts = {
   github: 'https://github.com/your-handle',
   googleScholar: 'https://scholar.google.com/citations?user=XXXXXXX',
   linkedin: 'https://www.linkedin.com/in/your-handle',
+  huggingface: 'https://huggingface.co/Gab378',
   x: 'https://x.com/your-handle',
   orcid: 'https://orcid.org/0000-0000-0000-0000',
 };
+
+// ─── Percorso (timeline) ─────────────────────────────────────────────────────
+
+export const timeline: TimelineEvent[] = [
+  {
+    id: 'bsc', start: '2018', end: '2021', kind: 'education',
+    title: 'BSc in Computer Engineering', place: 'Università di Esempio', location: 'Milano, IT',
+    description: 'Thesis: Q-learning for traffic-light control.',
+  },
+  {
+    id: 'msc', start: '2021', end: '2023', kind: 'education',
+    title: 'MSc in Artificial Intelligence', place: 'Politecnico di Esempio', location: 'Torino, IT',
+    description: '110/110 cum laude. Thesis on graph-based communication in MARL.',
+  },
+  {
+    id: 'phd', start: '2023-11', end: 'present', kind: 'education',
+    title: 'PhD in Computer Science', place: 'Università di Esempio', location: 'Milano, IT',
+    description: 'Scalable credit assignment for large cooperative agent teams.',
+  },
+  {
+    id: 'ta', start: '2024-02', end: 'present', kind: 'teaching',
+    title: 'Teaching Assistant: Reinforcement Learning', place: 'Università di Esempio', location: 'Milano, IT',
+  },
+  {
+    id: 'aamas24', start: '2024-05', kind: 'conference',
+    title: 'First paper presented at AAMAS', place: 'AAMAS 2024', location: 'Auckland, NZ',
+  },
+  {
+    id: 'intern', start: '2025-06', end: '2025-09', kind: 'lab',
+    title: 'Research Intern: Multi-Agent Systems', place: 'Example AI Lab', location: 'London, UK',
+    description: 'Large-scale self-play for mixed cooperative-competitive environments.',
+  },
+  {
+    id: 'neurips25', start: '2025-12', kind: 'award',
+    title: 'Spotlight at NeurIPS', place: 'NeurIPS 2025', location: 'San Diego, US',
+  },
+  {
+    id: 'visit', start: '2026-03', end: '2026-06', kind: 'lab',
+    title: 'Visiting Researcher', place: 'Example Robotics Group', location: 'Zürich, CH',
+    description: 'Sim-to-real transfer for drone swarms.',
+  },
+];
+
+// ─── News ────────────────────────────────────────────────────────────────────
+
+export const news: NewsItem[] = [
+  { date: '2026-11-20', kind: 'paper', text: 'HyperCredit accepted at ICLR 2026.', paperId: 'hypercredit-2026' },
+  { date: '2026-10-08', kind: 'talk', text: 'Invited talk on credit assignment at the Example ML Seminar.' },
+  { date: '2026-07-15', kind: 'release', text: 'MARL-Zoo v2 is out: 40 environments, JAX backend.', projectId: 'marl-zoo' },
+  { date: '2026-06-02', kind: 'event', text: 'Back in Milano after a visit to the Example Robotics Group in Zürich.' },
+  { date: '2025-12-04', kind: 'award', text: 'Whisper got a spotlight at NeurIPS 2025.', paperId: 'whisper-2025' },
+  { date: '2025-06-10', kind: 'event', text: 'Started a research internship at Example AI Lab, London.' },
+];
+
+// ─── Replay degli agenti (mini-player) ───────────────────────────────────────
+
+export const agentReplays: AgentReplay[] = [
+  {
+    id: 'formation', title: 'Goal-tracking formation', env: 'MPE · spread-v3', agents: 5,
+    description: 'Five agents learn to hold a pentagon around a moving target with a single shared reward.',
+    src: '/replays/formation.mp4', poster: '/replays/formation.jpg',
+    tags: ['MARL', 'Cooperative', 'Credit Assignment'], paperId: 'hypercredit-2026',
+  },
+  {
+    id: 'pursuit', title: 'Pursuit-evasion', env: 'Predator-prey · 2v4', agents: 6,
+    description: 'Two learned pursuers (magenta) corner four evaders. Equilibrium found by self-play.',
+    src: '/replays/pursuit.mp4', poster: '/replays/pursuit.jpg',
+    tags: ['MARL', 'Competitive', 'Game Theory'], paperId: 'nash-offline-2025',
+  },
+  {
+    id: 'comm', title: 'Emergent messaging', env: 'Referential game · 6 agents', agents: 6,
+    description: 'Agents learn a discrete protocol: the violet packet is a message the speaker chose to send.',
+    src: '/replays/comm.mp4', poster: '/replays/comm.jpg',
+    tags: ['MARL', 'Communication'], paperId: 'whisper-2025',
+  },
+  {
+    id: 'swarm', title: 'Swarm coverage', env: 'Swarm-Lab · 26 drones', agents: 26,
+    description: 'Decentralised flocking that follows a moving region of interest. GIF example.',
+    src: '/replays/swarm.gif', poster: '/replays/swarm.jpg',
+    tags: ['MARL', 'Robotics'], projectId: 'swarm-lab',
+  },
+];
 
 // ─── Skill matrix ────────────────────────────────────────────────────────────
 
@@ -579,7 +672,7 @@ export const skills: Skill[] = [
   },
 ];
 
-export const researchData: ResearchData = { bio, publications, projects, contacts };
+export const researchData = { bio, publications, projects, contacts, timeline, news, agentReplays };
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
 
@@ -611,3 +704,14 @@ export const collaborators = (): Collaborator[] => {
 
 export const getPublicationById = (id: string): Publication | undefined =>
   publications.find((p) => p.id === id);
+
+/** News dalla più recente. */
+export const newsByDate = (): NewsItem[] => [...news].sort((a, b) => b.date.localeCompare(a.date));
+
+/** Tappe del percorso dalla più recente. */
+export const timelineByDate = (): TimelineEvent[] => [...timeline].sort((a, b) => b.start.localeCompare(a.start));
+
+/** True se la clip è una gif (niente controlli di tempo, solo poster sullo schermo 3D). */
+export const isGif = (src: string) => /\.gif($|\?)/i.test(src);
+
+export const getProjectById = (id: string): Project | undefined => projects.find((p) => p.id === id);

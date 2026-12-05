@@ -7,22 +7,33 @@ import {
   FileText,
   Mail,
   Power,
+  Play,
+  Radio,
   Search,
-  Swords,
   Type,
   User,
   Volume2,
   VolumeX,
   type LucideIcon,
 } from 'lucide-react';
-import { bio, collaborators, contacts, projects, publications } from '@/data/research';
+import {
+  agentReplays,
+  bio,
+  collaborators,
+  contacts,
+  getProjectById,
+  getPublicationById,
+  newsByDate,
+  projects,
+  publications,
+} from '@/data/research';
 import { PALETTE, ZONES, ZONE_CONFIG, useCyberStore } from '@/store/useCyberStore';
 import { ZONE_ICONS, copyText } from '@/components/hud/primitives';
 import { sfx } from '@/lib/sfx';
 
 interface Command {
   id: string;
-  group: 'NAVIGATE' | 'PAPERS' | 'PROJECTS' | 'PEOPLE' | 'ACTIONS';
+  group: 'NAVIGATE' | 'PAPERS' | 'PROJECTS' | 'REPLAYS' | 'NEWS' | 'PEOPLE' | 'ACTIONS';
   label: string;
   hint?: string;
   keywords?: string;
@@ -126,6 +137,32 @@ function PaletteDialog() {
         color: PALETTE.violetLight,
         run: go(() => s().selectProject(p)),
       })),
+      ...agentReplays.map<Command>((r) => ({
+        id: `replay-${r.id}`,
+        group: 'REPLAYS',
+        label: `Play: ${r.title}`,
+        hint: r.env,
+        keywords: `video replay agents ${r.tags.join(' ')}`,
+        icon: Play,
+        color: PALETTE.magenta,
+        run: go(() => s().playReplay(r.id, true)),
+      })),
+      ...newsByDate().map<Command>((n) => ({
+        id: `news-${n.date}-${n.text.slice(0, 12)}`,
+        group: 'NEWS',
+        label: n.text,
+        hint: n.date,
+        keywords: `news ${n.kind}`,
+        icon: Radio,
+        run: go(() => {
+          const paper = n.paperId ? getPublicationById(n.paperId) : undefined;
+          const project = n.projectId ? getProjectById(n.projectId) : undefined;
+          if (paper) s().selectPaper(paper);
+          else if (project) s().selectProject(project);
+          else if (n.link) window.open(n.link, '_blank');
+          else s().enterGrid('hub');
+        }),
+      })),
       ...collaborators().map<Command>((c) => ({
         id: `person-${c.name}`,
         group: 'PEOPLE',
@@ -168,17 +205,6 @@ function PaletteDialog() {
         label: soundEnabled ? 'Mute HUD sounds' : 'Enable HUD sounds',
         icon: soundEnabled ? VolumeX : Volume2,
         run: () => s().toggleSound(),
-      },
-      {
-        id: 'act-marl',
-        group: 'ACTIONS',
-        label: 'Switch MARL mode (cooperative ⇄ competitive)',
-        icon: Swords,
-        color: PALETTE.magenta,
-        run: go(() => {
-          s().enterGrid('marl_arena');
-          s().toggleMarlMode();
-        }),
       },
       {
         id: 'act-email',

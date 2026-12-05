@@ -1,7 +1,8 @@
 'use client';
 
 import { Box, Download, Mail, Printer } from 'lucide-react';
-import { bio, contacts, projects, publicationsByYear, type Publication } from '@/data/research';
+import { agentReplays, bio, contacts, newsByDate, projects, publicationsByYear, timelineByDate, type Publication } from '@/data/research';
+import { fmtPeriod } from '@/components/hud/Chronicle';
 import { useCyberStore } from '@/store/useCyberStore';
 
 function Authors({ paper }: { paper: Publication }) {
@@ -95,6 +96,7 @@ export default function ClassicView() {
             <a href={contacts.googleScholar} className="text-sky-700 hover:underline">Google Scholar</a>
             <a href={contacts.github} className="text-sky-700 hover:underline">GitHub</a>
             {contacts.linkedin && <a href={contacts.linkedin} className="text-sky-700 hover:underline">LinkedIn</a>}
+            {contacts.huggingface && <a href={contacts.huggingface} className="text-sky-700 hover:underline">Hugging Face</a>}
             <a href={bio.cvUrl} className="flex items-center gap-1.5 text-sky-700 hover:underline print:hidden">
               <Download size={14} /> CV (PDF)
             </a>
@@ -106,6 +108,20 @@ export default function ClassicView() {
             {bio.interests.map((i) => (
               <li key={i} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-700">{i}</li>
             ))}
+          </ul>
+        </Section>
+
+        <Section id="news" title="News">
+          <ul className="space-y-2">
+            {newsByDate().map((n) => {
+              const href = n.paperId ? `/papers/${n.paperId}` : n.link;
+              return (
+                <li key={n.date + n.text} className="grid gap-1 text-sm sm:grid-cols-[7rem_1fr]">
+                  <span className="text-slate-400">{n.date}</span>
+                  <span>{href ? <a href={href} className="hover:underline">{n.text}</a> : n.text}</span>
+                </li>
+              );
+            })}
           </ul>
         </Section>
 
@@ -150,14 +166,36 @@ export default function ClassicView() {
           </ul>
         </Section>
 
-        <Section id="cv" title="Education & experience">
+        <Section id="videos" title="Agent videos">
+          <ul className="grid gap-4 sm:grid-cols-2">
+            {agentReplays.map((r) => (
+              <li key={r.id} className="break-inside-avoid">
+                <a href={r.src} className="block print:hidden">
+                  {r.poster && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.poster} alt="" className="mb-2 aspect-video w-full rounded object-cover" />
+                  )}
+                </a>
+                <p className="font-medium text-slate-900">
+                  <a href={r.src} className="hover:underline">{r.title}</a>
+                </p>
+                <p className="text-sm text-slate-500">{r.env} · {r.description}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section id="cv" title="Timeline">
           <ul className="space-y-4">
-            {[...bio.education, ...bio.experience].map((e) => (
-              <li key={e.role + e.period} className="grid gap-1 sm:grid-cols-[9rem_1fr]">
-                <span className="text-sm text-slate-400">{e.period}</span>
+            {timelineByDate().map((e) => (
+              <li key={e.id} className="grid gap-1 sm:grid-cols-[10rem_1fr]">
+                <span className="text-sm text-slate-400">{fmtPeriod(e.start, e.end)}</span>
                 <div>
-                  <p className="font-medium text-slate-900">{e.role}</p>
-                  <p className="text-sm">{e.institution}, {e.location}</p>
+                  <p className="font-medium text-slate-900">{e.title}</p>
+                  <p className="text-sm">
+                    {e.place}
+                    {e.location ? `, ${e.location}` : ''}
+                  </p>
                   {e.description && <p className="text-sm text-slate-500">{e.description}</p>}
                 </div>
               </li>
