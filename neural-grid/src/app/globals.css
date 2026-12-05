@@ -1,26 +1,253 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-cyber-bg: #05050A;
+  --color-cyber-cyan: #00F0FF;
+  --color-cyber-magenta: #FF0055;
+  --color-cyber-violet: #7000FF;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@keyframes boot {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(300%); }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html, body {
+  background: #05050A;
+}
+
+::selection {
+  background: #FF0055;
+  color: #05050A;
+}
+
+@keyframes hud-in {
+  from { opacity: 0; transform: translateX(-16px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.hud-scanlines {
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0px,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* Scrollbar sottile in stile HUD */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #00F0FF55 transparent;
+}
+
+@media print {
+  html, body { background: #fff !important; }
+}
+
+/* ─── Landing: reveal on scroll ──────────────────────────────────────────── */
+
+html { scroll-behavior: smooth; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  filter: blur(6px);
+  clip-path: inset(0 0 100% 0);
+  transition:
+    opacity 0.8s cubic-bezier(.2,.7,.2,1) var(--d, 0ms),
+    transform 0.9s cubic-bezier(.2,.7,.2,1) var(--d, 0ms),
+    filter 0.8s ease var(--d, 0ms),
+    clip-path 0.9s cubic-bezier(.7,0,.2,1) var(--d, 0ms);
+}
+.reveal-group[data-shown='true'] .reveal {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  clip-path: inset(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; filter: none; clip-path: none; transition: none; }
+}
+
+.boot-line {
+  opacity: 0;
+  animation: boot-type 0.5s steps(20) forwards;
+}
+@keyframes boot-type {
+  from { opacity: 1; clip-path: inset(0 100% 0 0); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); }
+}
+
+/* Glitch RGB-split sul titolo */
+.glitch { position: relative; text-shadow: 0 0 30px #00F0FF55; }
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.glitch::before {
+  color: #FF0055;
+  mix-blend-mode: screen;
+  animation: glitch-a 3.2s infinite steps(1);
+}
+.glitch::after {
+  color: #00F0FF;
+  mix-blend-mode: screen;
+  animation: glitch-b 2.7s infinite steps(1);
+}
+@keyframes glitch-a {
+  0%, 92%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  93% { transform: translate(-4px, 1px); clip-path: inset(10% 0 60% 0); }
+  95% { transform: translate(3px, -1px); clip-path: inset(55% 0 20% 0); }
+  97% { transform: translate(-2px, 0); clip-path: inset(80% 0 5% 0); }
+}
+@keyframes glitch-b {
+  0%, 88%, 100% { transform: none; clip-path: inset(0 0 100% 0); }
+  89% { transform: translate(4px, 0); clip-path: inset(30% 0 45% 0); }
+  91% { transform: translate(-3px, 1px); clip-path: inset(5% 0 80% 0); }
+}
+
+/* Indicatore "mouse" per lo scroll */
+.scroll-mouse {
+  position: relative;
+  width: 18px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 10px;
+}
+.scroll-mouse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 2px;
+  height: 6px;
+  margin-left: -1px;
+  background: #00F0FF;
+  box-shadow: 0 0 6px #00F0FF;
+  animation: scroll-dot 1.6s ease-in-out infinite;
+}
+@keyframes scroll-dot {
+  0% { transform: translateY(0); opacity: 1; }
+  80% { transform: translateY(10px); opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* Bottone "ENTER THE GRID" */
+.enter-btn { padding: 1.5rem 2.5rem; text-shadow: 0 0 24px #00F0FF; transition: letter-spacing 0.5s cubic-bezier(.2,.7,.2,1), color 0.3s; }
+.enter-btn:hover { letter-spacing: 0.3em; color: #00F0FF; }
+.enter-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #00F0FF;
+  box-shadow: 0 0 30px #00F0FF55, inset 0 0 30px #00F0FF22;
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+  animation: ring-pulse 2.4s ease-in-out infinite;
+}
+@keyframes ring-pulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
+@keyframes modal-in {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* Mirino custom nella griglia: nasconde il cursore di sistema ovunque */
+.cyber-cursor-on,
+.cyber-cursor-on * {
+  cursor: none !important;
+}
+
+/* Nel bottom sheet mobile i pannelli scorrono col sheet, non da soli */
+.mobile-sheet [class*='max-h-'] {
+  max-height: none;
+  overflow: visible;
+}
+
+/* Skill matrix */
+@keyframes node-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); filter: blur(4px); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: none; }
+}
+.matrix-scan {
+  background: linear-gradient(to bottom, transparent 0%, #FF005522 45%, #FF0055aa 50%, #FF005522 55%, transparent 100%);
+  background-size: 100% 300%;
+  animation: matrix-scan 1.4s cubic-bezier(.6,0,.4,1) forwards;
+  mix-blend-mode: screen;
+}
+@keyframes matrix-scan {
+  from { background-position: 0 100%; }
+  to { background-position: 0 0%; }
+}
+
+/* Glitch leggero sulle illustrazioni delle skill al passaggio del mouse */
+.skill-art-wrap { display: grid; place-items: center; }
+.group:hover .skill-art { animation: art-glitch 0.45s steps(2) 1; }
+@keyframes art-glitch {
+  0% { transform: translate(0, 0); filter: none; }
+  25% { transform: translate(-1.5px, 0.5px); filter: drop-shadow(2px 0 0 #FF0055) drop-shadow(-2px 0 0 #00F0FF); }
+  50% { transform: translate(1px, -0.5px); }
+  75% { transform: translate(-0.5px, 0); filter: drop-shadow(-1px 0 0 #FF0055) drop-shadow(1px 0 0 #00F0FF); }
+  100% { transform: none; filter: none; }
+}
+
+/* ─── Replays / news / timeline ─────────────────────────────────────────── */
+@keyframes replay-glitch {
+  0% { opacity: 0; filter: hue-rotate(90deg) contrast(2); transform: translateX(-6px) skewX(8deg); clip-path: inset(10% 0 60% 0); }
+  30% { opacity: 1; transform: translateX(5px); clip-path: inset(40% 0 20% 0); }
+  60% { filter: hue-rotate(-60deg); transform: translateX(-2px); clip-path: inset(0 0 0 0); }
+  100% { opacity: 1; filter: none; transform: none; clip-path: inset(0 0 0 0); }
+}
+.replay-vignette {
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.65) 100%);
+}
+.replay-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 0, 85, 0.07) 50%, transparent 100%);
+  background-size: 100% 220%;
+  animation: replay-roll 5s linear infinite;
+}
+@keyframes replay-roll {
+  from { background-position: 0 -120%; }
+  to { background-position: 0 120%; }
+}
+@keyframes ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.news-ticker-track {
+  animation: ticker 45s linear infinite;
+  width: max-content;
+}
+.news-ticker:hover .news-ticker-track {
+  animation-play-state: paused;
+}
+.timeline-rail {
+  background: linear-gradient(180deg, #00f0ff 0%, #a970ff 50%, rgba(255, 0, 85, 0.2) 100%);
+  box-shadow: 0 0 6px #00f0ff88;
+}
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track,
+  .replay-screen::after {
+    animation: none;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
 }
