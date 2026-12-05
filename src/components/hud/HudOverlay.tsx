@@ -18,7 +18,8 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { bio, collaborators, contacts, projects, publicationsByYear } from '@/data/research';
+import { bio, collaborators, contacts, projects, publicationsByYear, skillTrees, skills } from '@/data/research';
+import SkillMatrix from '@/components/skills/SkillMatrix';
 import { PALETTE, ZONES, ZONE_CONFIG, isZone, resetOrbit, useCyberStore, type Zone } from '@/store/useCyberStore';
 import { HoloPanel, SectionTitle, ZONE_ICONS, useIsMobile } from './primitives';
 import { PaperModal, ProjectModal } from './Modals';
@@ -74,7 +75,7 @@ function Minimap() {
   // Proiezione x/z del mondo → SVG 160×110.
   const toMap = (z: Zone) => {
     const [x, , zz] = ZONE_CONFIG[z].position;
-    return { cx: 80 + x * 5.2, cy: 92 + zz * 4.4 };
+    return { cx: 96 + x * 3.6, cy: 98 + zz * 2.95 };
   };
   const hub = toMap('hub');
 
@@ -209,7 +210,7 @@ function NavBar() {
       <p className="h-4 text-center text-[10px] tracking-[0.3em] text-white/50">
         {hoveredZone
           ? `> OPEN ${ZONE_CONFIG[hoveredZone].label} — ${ZONE_CONFIG[hoveredZone].description.toUpperCase()}`
-          : 'DRAG TO ORBIT · WHEEL TO ZOOM · ← → OR 1–6 TO NAVIGATE · CTRL+K TO SEARCH'}
+          : 'DRAG TO ORBIT · WHEEL TO ZOOM · ← → OR 1–7 TO NAVIGATE · CTRL+K TO SEARCH'}
       </p>
       <div className="flex items-stretch gap-1">
         <button onClick={() => nextZone(-1)} className={arrow} aria-label="Previous zone">
@@ -490,6 +491,60 @@ function CollabPanel() {
   );
 }
 
+function SkillsPanel() {
+  const openSkillMatrix = useCyberStore((s) => s.openSkillMatrix);
+  const gold = ZONE_CONFIG.skills.color;
+
+  return (
+    <HoloPanel className="p-5" color={gold}>
+      <SectionTitle code="05" color={gold}>
+        SKILL_MATRIX
+      </SectionTitle>
+      <p className="mb-4 text-xs leading-relaxed text-white/65">
+        {skills.length} implants across {skillTrees.length} trees. Think you can read my build? You get the same points I have — allocate
+        them, then scan.
+      </p>
+      <button
+        onClick={() => openSkillMatrix('guess')}
+        className="mb-2 w-full border py-3 text-[12px] font-bold tracking-[0.3em] transition hover:text-cyber-bg"
+        style={{ borderColor: gold, color: gold, boxShadow: `0 0 20px ${gold}33` }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = gold)}
+        onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+      >
+        ▶ PLAY: GUESS MY BUILD
+      </button>
+      <button
+        onClick={() => openSkillMatrix('explore')}
+        className="mb-5 w-full border border-white/20 py-2 text-[10px] tracking-[0.25em] text-white/60 transition hover:border-white hover:text-white"
+      >
+        VIEW REAL MATRIX (SPOILERS)
+      </button>
+      <SectionTitle code="05.1" color={gold}>
+        TREES
+      </SectionTitle>
+      <ul className="space-y-2">
+        {skillTrees.map((t) => {
+          const nodes = skills.filter((k) => k.tree === t.id);
+          const max = nodes.reduce((a, k) => a + k.max, 0);
+          return (
+            <li key={t.id} className="text-[11px]">
+              <div className="mb-1 flex justify-between tracking-[0.2em] text-white/70">
+                <span>{t.label}</span>
+                <span className="text-white/40">??/{max}</span>
+              </div>
+              <div className="flex gap-0.5">
+                {Array.from({ length: max }, (_, i) => (
+                  <span key={i} className="h-1.5 flex-1 bg-white/10" />
+                ))}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </HoloPanel>
+  );
+}
+
 function AboutPanel() {
   const btn = 'flex items-center gap-1 border px-3 py-1.5 text-[11px] tracking-widest transition';
   return (
@@ -535,6 +590,7 @@ const PANELS: Record<Zone, () => ReactNode> = {
   projects: ProjectsPanel,
   marl_arena: MarlPanel,
   collab: CollabPanel,
+  skills: SkillsPanel,
   about: AboutPanel,
 };
 
@@ -561,7 +617,7 @@ function useNavigationBindings() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useCyberStore.getState();
-      if (s.isClassicMode || s.paletteOpen || s.selectedPaper || s.selectedProject || e.target instanceof HTMLInputElement) return;
+      if (s.isClassicMode || s.paletteOpen || s.skillMatrix || s.selectedPaper || s.selectedProject || e.target instanceof HTMLInputElement) return;
       const idx = Number(e.key) - 1;
       if (idx >= 0 && idx < ZONES.length) s.setActiveZone(ZONES[idx]);
       else if (e.key === 'ArrowRight') s.nextZone(1);
@@ -670,7 +726,7 @@ function MobileTabBar() {
   const setActiveZone = useCyberStore((s) => s.setActiveZone);
   return (
     <nav
-      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 grid h-[62px] grid-cols-6 border-t border-white/10 bg-[#05050A]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
+      className="pointer-events-auto fixed inset-x-0 bottom-0 z-30 grid h-[62px] grid-cols-7 border-t border-white/10 bg-[#05050A]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl"
       aria-label="Zones"
     >
       {ZONES.map((z) => {
@@ -721,6 +777,7 @@ export default function HudOverlay() {
         </div>
         <MobileSheet />
         <MobileTabBar />
+        <SkillMatrix />
         {modals}
       </div>
     );
@@ -740,6 +797,7 @@ export default function HudOverlay() {
         <NavBar />
       </div>
 
+      <SkillMatrix />
       <CyberCursor />
       {modals}
     </div>

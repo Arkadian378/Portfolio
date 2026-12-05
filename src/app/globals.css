@@ -179,3 +179,19 @@ html { scroll-behavior: smooth; }
   max-height: none;
   overflow: visible;
 }
+
+/* Skill matrix */
+@keyframes node-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.4); filter: blur(4px); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); filter: none; }
+}
+.matrix-scan {
+  background: linear-gradient(to bottom, transparent 0%, #FF005522 45%, #FF0055aa 50%, #FF005522 55%, transparent 100%);
+  background-size: 100% 300%;
+  animation: matrix-scan 1.4s cubic-bezier(.6,0,.4,1) forwards;
+  mix-blend-mode: screen;
+}
+@keyframes matrix-scan {
+  from { background-position: 0 100%; }
+  to { background-position: 0 0%; }
+}

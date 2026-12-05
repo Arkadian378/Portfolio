@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BookOpen, Boxes, Cpu, Network, Share2, User } from 'lucide-react';
+import { BookOpen, Boxes, CircuitBoard, Cpu, Network, Share2, User } from 'lucide-react';
 import { PALETTE, type Zone } from '@/store/useCyberStore';
 
 /** Pannello "vetro olografico" con angoli tagliati e bordi neon. */
@@ -46,6 +46,7 @@ export const ZONE_ICONS: Record<Zone, typeof Cpu> = {
   projects: Boxes,
   marl_arena: Network,
   collab: Share2,
+  skills: CircuitBoard,
   about: User,
 };
 

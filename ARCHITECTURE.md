@@ -42,6 +42,8 @@ src/
     │   ├── CyberCursor.tsx # Mirino HUD custom (si aggancia a isole e bottoni, croce durante il drag)
     │   ├── primitives.tsx  # HoloPanel, SectionTitle, ScrambleText, CountUp
     │       (PaperModal con Copy BibTeX è dentro HudOverlay)
+    ├── skills/
+    │   └── SkillMatrix.tsx    # Skill tree olografico (tilt 3D) + minigioco "Guess my build" con SYNC %
     ├── system/
     │   ├── CommandPalette.tsx # Ctrl/⌘+K: zone, paper, progetti, coautori, azioni (fuzzy search)
     │   └── SoundManager.tsx   # Collega eventi UI/store ai suoni, preferenza mute in localStorage
@@ -94,3 +96,10 @@ sopra al pannello. Le etichette 3D delle zone sono nascoste (il nome è nell'hea
 
 Dalla scena 3D si usa `<a href>` e non `<Link>`: la navigazione completa smonta il Canvas
 in modo pulito (con la navigazione client i portali `<Html>` di drei lanciano un errore di removeChild).
+
+## Skill matrix
+
+Dati in `research.ts` (`skillTrees`, `skills`): ogni nodo ha livello reale, massimo, posizione
+(col/riga), prerequisiti (`parents`), icona lucide e prove (`evidence` → paper/progetti).
+Per aggiungere un'icona nuova va registrata nella mappa `ICONS` di `SkillMatrix.tsx`.
+Minigioco: il visitatore ha gli stessi punti della build reale; SYNC % = 1 − errore / (2 × punti).

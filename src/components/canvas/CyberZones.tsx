@@ -310,6 +310,107 @@ function ProjectsVault() {
   );
 }
 
+// ─── Zona Skills: chip neurale olografico ───────────────────────────────────
+
+const SKILL_GOLD = '#F5C542';
+
+function SkillChip() {
+  const chip = useRef<THREE.Group>(null);
+  const rings = useRef<THREE.Group>(null);
+  const [hovered, setHovered] = useState(false);
+  const openSkillMatrix = useCyberStore((s) => s.openSkillMatrix);
+  const gold = useMemo(() => neon(SKILL_GOLD, 2.4), []);
+  const goldDim = useMemo(() => neon(SKILL_GOLD, 1.2), []);
+
+  // Tracce del circuito sulla faccia superiore (generate una volta, deterministiche).
+  const traces = useMemo(() => {
+    const pts: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r1 = 0.35;
+      const r2 = 0.62 + (i % 3) * 0.12;
+      const x1 = Math.cos(a) * r1, z1 = Math.sin(a) * r1;
+      const xm = Math.cos(a) * r2, zm = Math.sin(a) * r1;
+      const x2 = Math.cos(a) * r2, z2 = Math.sin(a) * r2;
+      pts.push(x1, 0, z1, xm, 0, zm, xm, 0, zm, x2, 0, z2);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    return g;
+  }, []);
+
+  useFrame((state, delta) => {
+    if (chip.current) {
+      chip.current.rotation.y += delta * (hovered ? 0.9 : 0.3);
+      chip.current.position.y = 0.9 + Math.sin(state.clock.elapsedTime * 1.4) * 0.12;
+    }
+    if (rings.current) {
+      rings.current.children.forEach((r, i) => {
+        r.rotation.z += delta * (i % 2 ? -0.4 : 0.6);
+        r.position.y = 0.9 + Math.sin(state.clock.elapsedTime * 1.4 + i) * 0.12 + (i - 1) * 0.35;
+      });
+    }
+  });
+
+  return (
+    <group>
+      <group
+        ref={chip}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          setHovered(true);
+        }}
+        onPointerOut={() => setHovered(false)}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (wasDrag()) return;
+          openSkillMatrix('guess');
+        }}
+      >
+        {/* corpo del chip */}
+        <mesh>
+          <boxGeometry args={[1.8, 0.16, 1.8]} />
+          <meshStandardMaterial color="#14110a" metalness={0.9} roughness={0.3} />
+        </mesh>
+        <lineSegments>
+          <edgesGeometry args={[new THREE.BoxGeometry(1.8, 0.16, 1.8)]} />
+          <lineBasicMaterial color={gold} toneMapped={false} />
+        </lineSegments>
+        {/* die centrale */}
+        <mesh position-y={0.1}>
+          <boxGeometry args={[0.6, 0.06, 0.6]} />
+          <meshBasicMaterial color={neon(SKILL_GOLD, hovered ? 4 : 2.8)} toneMapped={false} />
+        </mesh>
+        <lineSegments geometry={traces} position-y={0.085}>
+          <lineBasicMaterial color={goldDim} toneMapped={false} />
+        </lineSegments>
+        {/* piedini */}
+        {Array.from({ length: 24 }, (_, i) => {
+          const side = Math.floor(i / 6);
+          const t = ((i % 6) - 2.5) * 0.26;
+          const pos: [number, number, number] =
+            side === 0 ? [t, 0, 0.98] : side === 1 ? [t, 0, -0.98] : side === 2 ? [0.98, 0, t] : [-0.98, 0, t];
+          return (
+            <mesh key={i} position={pos}>
+              <boxGeometry args={side < 2 ? [0.08, 0.04, 0.18] : [0.18, 0.04, 0.08]} />
+              <meshBasicMaterial color={goldDim} toneMapped={false} />
+            </mesh>
+          );
+        })}
+      </group>
+      {/* anelli esagonali */}
+      <group ref={rings}>
+        {[1.45, 1.75, 2.05].map((r, i) => (
+          <mesh key={r} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[r, r + 0.025, 6]} />
+            <meshBasicMaterial color={i === 1 ? neon(PALETTE.cyan, 1.6) : gold} toneMapped={false} transparent opacity={0.8} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
 // ─── Arena MARL: 3 droni autonomi ───────────────────────────────────────────
 
 const ARENA_R = 2.6;
@@ -480,7 +581,7 @@ function DataLinks() {
   const geom = useMemo(() => {
     const hub = new THREE.Vector3(...ZONE_CONFIG.hub.position).setY(-1.2);
     const pts: number[] = [];
-    (['publications', 'projects', 'marl_arena', 'collab', 'about'] as const).forEach((z) => {
+    (['publications', 'projects', 'marl_arena', 'collab', 'skills', 'about'] as const).forEach((z) => {
       const p = new THREE.Vector3(...ZONE_CONFIG[z].position).setY(-1.2);
       pts.push(hub.x, hub.y, hub.z, p.x, p.y, p.z);
     });
@@ -517,6 +618,9 @@ export default function CyberZones() {
       </ZoneIsland>
       <ZoneIsland zone="collab">
         <CollabNetwork />
+      </ZoneIsland>
+      <ZoneIsland zone="skills">
+        <SkillChip />
       </ZoneIsland>
       <ZoneIsland zone="about">
         <AboutNode />

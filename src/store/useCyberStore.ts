@@ -3,7 +3,7 @@ import type { Project, Publication } from '@/data/research';
 
 // ─── Tipi ────────────────────────────────────────────────────────────────────
 
-export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'collab', 'about'] as const;
+export const ZONES = ['hub', 'publications', 'projects', 'marl_arena', 'collab', 'skills', 'about'] as const;
 export type Zone = (typeof ZONES)[number];
 
 export const isZone = (v: string): v is Zone => (ZONES as readonly string[]).includes(v);
@@ -87,10 +87,20 @@ export const ZONE_CONFIG: Record<Zone, ZoneConfig> = {
     cameraTarget: [0, 1.8, -30],
     color: PALETTE.cyan,
   },
+  skills: {
+    id: 'skills',
+    label: 'SKILLS',
+    code: '05',
+    description: 'Skill matrix · guess my build',
+    position: [-20, 0.5, -14],
+    cameraPosition: [-20, 4.5, -4.5],
+    cameraTarget: [-20, 1.2, -14],
+    color: '#F5C542',
+  },
   about: {
     id: 'about',
     label: 'ABOUT / CV',
-    code: '05',
+    code: '06',
     description: 'Identity file · contacts',
     position: [7, 1, -18],
     cameraPosition: [7, 3.8, -8.5],
@@ -156,6 +166,8 @@ interface CyberState {
   selectedAuthor: string | null;
   paletteOpen: boolean;
   soundEnabled: boolean;
+  /** Schermata skill matrix aperta (e in quale modalità). */
+  skillMatrix: null | 'explore' | 'guess';
 }
 
 interface CyberActions {
@@ -175,6 +187,8 @@ interface CyberActions {
   selectAuthor: (name: string | null) => void;
   setPaletteOpen: (open: boolean) => void;
   toggleSound: () => void;
+  openSkillMatrix: (mode: 'explore' | 'guess') => void;
+  closeSkillMatrix: () => void;
   reset: () => void;
 }
 
@@ -191,6 +205,7 @@ const initialState: CyberState = {
   selectedAuthor: null,
   paletteOpen: false,
   soundEnabled: true,
+  skillMatrix: null,
 };
 
 const closed = { selectedPaper: null, selectedProject: null } as const;
@@ -198,11 +213,11 @@ const closed = { selectedPaper: null, selectedProject: null } as const;
 export const useCyberStore = create<CyberStore>()((set) => ({
   ...initialState,
 
-  enterGrid: (zone = 'hub') => set({ phase: 'grid', activeZone: zone, ...closed }),
-  exitToLanding: () => set({ phase: 'landing', activeZone: 'hub', hoveredZone: null, ...closed }),
+  enterGrid: (zone = 'hub') => set({ phase: 'grid', activeZone: zone, skillMatrix: null, ...closed }),
+  exitToLanding: () => set({ phase: 'landing', activeZone: 'hub', hoveredZone: null, skillMatrix: null, ...closed }),
 
   // Cambiare zona chiude i pannelli aperti; cliccare un'isola dalla landing entra nella griglia.
-  setActiveZone: (zone) => set({ activeZone: zone, phase: 'grid', ...closed }),
+  setActiveZone: (zone) => set({ activeZone: zone, phase: 'grid', skillMatrix: null, ...closed }),
   nextZone: (dir) =>
     set((s) => {
       const i = ZONES.indexOf(s.activeZone);
@@ -233,6 +248,9 @@ export const useCyberStore = create<CyberStore>()((set) => ({
       } catch {}
       return { soundEnabled };
     }),
+
+  openSkillMatrix: (mode) => set({ skillMatrix: mode, activeZone: 'skills', phase: 'grid', ...closed }),
+  closeSkillMatrix: () => set({ skillMatrix: null }),
 
   reset: () => set(initialState),
 }));
