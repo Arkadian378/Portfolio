@@ -119,3 +119,11 @@ Tutto in `research.ts`:
   Si ordinano da sole; compaiono nell'hub, nel ticker in basso (desktop), nella command palette e nella vista classica.
 - `timeline`: tappe con `start`/`end` ('YYYY' o 'YYYY-MM', `end: 'present'` se in corso) e `kind`
   (education/lab/conference/award/teaching). Compare nel pannello ABOUT e nella vista classica.
+
+## Paper e progetti
+
+`publications` e `projects` in `research.ts` vengono dai repo di github.com/Arkadian378.
+Stato dei paper: `venueType` = `preprint`, `in-progress` (badge WIP) o `planned` (badge PLANNED);
+quando un paper esce, cambia `venueType` in `conference`/`journal`, aggiorna `venue`, `venueShort` e il BibTeX.
+Stato dei progetti: `active`, `completed`, `archived` o `planned`.
+I titoli di RAVEN, MARL to Lie, TopoZero, CLEA e CardistryGym sono titoli di lavoro: cambiali liberamente.

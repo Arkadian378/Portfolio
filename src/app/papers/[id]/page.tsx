@@ -54,6 +54,7 @@ export default async function PaperPage({ params }: PageProps<'/papers/[id]'>) {
     { href: paper.links.github, label: 'Code', icon: Code },
     { href: paper.links.project, label: 'Project page', icon: ExternalLink },
     { href: paper.links.video, label: 'Video', icon: PlayCircle },
+    { href: paper.links.huggingface, label: 'HF Model', icon: ExternalLink },
   ].filter((l): l is { href: string; label: string; icon: typeof Code } => Boolean(l.href));
 
   const jsonLd = {

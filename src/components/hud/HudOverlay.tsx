@@ -332,7 +332,7 @@ function PublicationsPanel() {
 function ProjectsPanel() {
   const selectProject = useCyberStore((s) => s.selectProject);
   return (
-    <HoloPanel className="p-5" color={PALETTE.violetLight}>
+    <HoloPanel className="max-h-[58vh] overflow-y-auto p-5" color={PALETTE.violetLight}>
       <SectionTitle code="02" color={PALETTE.violetLight}>
         PROJECT_VAULT
       </SectionTitle>

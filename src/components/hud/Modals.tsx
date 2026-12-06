@@ -51,6 +51,7 @@ function LinkButtons({ links }: { links: ExternalLinks }) {
     { href: links.arxiv, label: 'ARXIV', icon: ExternalLink },
     { href: links.github, label: 'CODE', icon: Code },
     { href: links.project, label: 'PROJECT', icon: ExternalLink },
+    { href: links.huggingface, label: 'HF MODEL', icon: ExternalLink },
     { href: links.video, label: 'VIDEO', icon: ExternalLink },
     { href: links.pdf, label: 'PDF', icon: ExternalLink },
   ].filter((l): l is { href: string; label: string; icon: typeof Code } => Boolean(l.href));

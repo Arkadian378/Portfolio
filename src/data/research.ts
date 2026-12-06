@@ -16,15 +16,23 @@ export type ResearchTag =
   | 'Offline RL'
   | 'Robotics'
   | 'Game Theory'
-  | 'Representation Learning';
+  | 'Representation Learning'
+  | 'Continual Learning'
+  | 'LLM Agents'
+  | 'Deception'
+  | 'Topology'
+  | 'Classical ML';
 
-export type VenueType = 'conference' | 'journal' | 'workshop' | 'preprint';
+/** in-progress e planned: paper non ancora uscito (si vede come badge WIP / PLANNED). */
+export type VenueType = 'conference' | 'journal' | 'workshop' | 'preprint' | 'in-progress' | 'planned';
 
 export interface ExternalLinks {
   arxiv?: string;
   github?: string;
   pdf?: string;
   project?: string;
+  /** Modello o dataset su Hugging Face. */
+  huggingface?: string;
   video?: string;
 }
 
@@ -52,7 +60,7 @@ export interface Publication {
   award?: string;
 }
 
-export type ProjectStatus = 'active' | 'completed' | 'archived';
+export type ProjectStatus = 'active' | 'completed' | 'archived' | 'planned';
 
 export interface Project {
   id: string;
@@ -188,8 +196,8 @@ export const bio: Bio = {
   name: ME,
   handle: 'g.ottiglio',
   role: 'PhD Candidate in Reinforcement Learning',
-  affiliation: 'Department of Computer Science, Università di Esempio',
-  location: 'Milano, IT',
+  affiliation: 'Sapienza University of Rome',
+  location: 'Rome, IT',
   tagline: 'Teaching swarms of agents to cooperate, compete and communicate.',
   summary:
     'I study how multiple learning agents can coordinate under partial observability. ' +
@@ -205,247 +213,320 @@ export const bio: Bio = {
   cvUrl: '/cv.pdf',
 };
 
+const GH = 'https://github.com/Arkadian378';
+const bib = (key: string, title: string, authors: string, year: number, note: string, url: string) =>
+  `@misc{${key},
+  title  = {${title}},
+  author = {${authors}},
+  year   = {${year}},
+  note   = {${note}},
+  url    = {${url}}
+}`;
+
 export const publications: Publication[] = [
   {
-    id: 'hypercredit-2026',
-    title: 'HyperCredit: Scalable Credit Assignment via Hypergraph Value Decomposition',
-    authors: [ME, 'Laura Bianchi', 'Marco Verdi', 'Elena Conti'],
+    id: 'neax',
+    title: 'NEAX: Counterfactual Capacity Verification for Adaptive Neural Expansion in Continual Learning',
+    authors: [ME, 'Simone Scardapane'],
     highlightAuthor: ME,
-    venue: 'International Conference on Learning Representations',
-    venueShort: 'ICLR 2026',
-    venueType: 'conference',
+    venue: 'Preprint, under revision (Sapienza University of Rome)',
+    venueShort: 'PREPRINT 2026',
+    venueType: 'preprint',
     year: 2026,
     abstract:
-      'Value decomposition methods struggle when agent interactions are higher-order and ' +
-      'sparse. We introduce HyperCredit, which factorises the joint action-value over a ' +
-      'learned hypergraph whose hyperedges capture dynamic agent coalitions. HyperCredit ' +
-      'satisfies the IGM principle, scales linearly with team size, and outperforms QMIX ' +
-      'and QPLEX on SMACv2 and Google Research Football with up to 3× better sample efficiency.',
+      'A compact network learns from a stream of minibatches with online replay. A detector combines BALD uncertainty ' +
+      'and CKA feature drift to propose growth; a verifier then trains two copies of the current snapshot, one with an ' +
+      'extra zero-output residual block, and accepts the expansion only if the grown copy measurably reduces held-out ' +
+      'loss on recent and replayed data. A hard parameter/FLOP budget can veto growth, and accepted blocks are consolidated ' +
+      'with distillation against the pre-insertion teacher.',
+    tags: ['Continual Learning', 'Representation Learning'],
+    links: { github: `${GH}/NEAX` },
+    bibtex: bib('ottiglio2026neax', 'NEAX: Counterfactual Capacity Verification for Adaptive Neural Expansion in Continual Learning', 'Ottiglio, Gabriele and Scardapane, Simone', 2026, 'Preprint', `${GH}/NEAX`),
+    tldr: 'Grow the network only when a counterfactual copy proves the extra capacity actually helps.',
+    contributions: [
+      'A detector that proposes growth from BALD uncertainty and CKA representation drift.',
+      'A counterfactual verifier: grown vs unchanged copy, growth accepted only on measured held-out gain.',
+      'Budgeted insertion and consolidation, with every probe run in an isolated RNG context.',
+    ],
+    featured: true,
+  },
+  {
+    id: 'raven',
+    title: "RAVEN: Self-Play Reinforcement Learning for Ravensburger's Labyrinth",
+    authors: [ME],
+    highlightAuthor: ME,
+    venue: 'Paper in preparation',
+    venueShort: 'WIP 2026',
+    venueType: 'in-progress',
+    year: 2026,
+    abstract:
+      'Labyrinth is a 2–4 player board game where the board itself moves and every player hides their targets, which makes ' +
+      'it a multi-agent POMDP with a large structured action space and a lot of luck. RAVEN goes from behaviour cloning to ' +
+      'PPO league self-play to AlphaZero with information-set MCTS and an opponent model, and plays at the real table against people.',
+    tags: ['MARL', 'RL', 'Competitive', 'Game Theory'],
+    links: { github: `${GH}/Raven`, huggingface: 'https://huggingface.co/Gab378/raven', video: '/replays/raven.mp4' },
+    bibtex: bib('ottiglio2026raven', "RAVEN: Self-Play Reinforcement Learning for Ravensburger's Labyrinth", 'Ottiglio, Gabriele', 2026, 'In preparation', `${GH}/Raven`),
+    tldr: 'An AlphaZero-style agent for a 4-player, hidden-information board game that moves under your feet.',
+    contributions: [
+      'A rules engine and PettingZoo/Gymnasium environment with full or partial observability.',
+      'A pipeline from behaviour cloning to PPO league self-play to information-set MCTS with an opponent model.',
+      'A web app to play RAVEN at the real table, replay any game and run training.',
+    ],
+    results: [
+      { label: 'Players', value: '4' },
+      { label: 'Actions', value: '97' },
+      { label: 'MCTS sims', value: '512' },
+    ],
+    featured: true,
+  },
+  {
+    id: 'marl-to-lie',
+    title: 'MARL to Lie: When and How Deception Emerges in a Multi-Agent Social Deduction Game',
+    authors: [ME, 'Simone Scardapane'],
+    highlightAuthor: ME,
+    venue: 'Work in progress',
+    venueShort: 'WIP 2026',
+    venueType: 'in-progress',
+    year: 2026,
+    abstract:
+      'CorruptPoliceBench is a social deduction benchmark where three police teams hunt two thieves across a subway map, ' +
+      'while two of the twelve cops are secretly paid by the thieves. Every state change is logged with a visibility tag, ' +
+      'so deception becomes verifiable: we compare what agents say with what they know, and train LLM agents with multi-turn ' +
+      'GRPO and self-play to study when lying appears.',
+    tags: ['MARL', 'LLM Agents', 'Deception', 'Competitive'],
+    links: { github: `${GH}/MARL-to-Lie` },
+    bibtex: bib('ottiglio2026marltolie', 'MARL to Lie: When and How Deception Emerges in a Multi-Agent Social Deduction Game', 'Ottiglio, Gabriele and Scardapane, Simone', 2026, 'Work in progress', `${GH}/MARL-to-Lie`),
+    tldr: 'A benchmark where lies are checkable, to see when LLM agents learn to deceive.',
+    featured: true,
+  },
+  {
+    id: 'topozero',
+    title: 'TopoZero: MuZero with Topological World Models',
+    authors: [ME],
+    highlightAuthor: ME,
+    venue: 'Work in progress',
+    venueShort: 'WIP 2026',
+    venueType: 'in-progress',
+    year: 2026,
+    abstract:
+      'TopoZero adds a slow topological loop to Gumbel MuZero: persistent homology on the reachability graph of the replay ' +
+      'buffer finds regions and gates (doors), and a contrastive reachability loss shapes the world model. The prototype runs ' +
+      'on LightZero grid worlds and compares discovered gates with the true ones.',
+    tags: ['RL', 'Topology', 'Representation Learning'],
+    links: { github: `${GH}/TopoZero` },
+    bibtex: bib('ottiglio2026topozero', 'TopoZero: MuZero with Topological World Models', 'Ottiglio, Gabriele', 2026, 'Work in progress', `${GH}/TopoZero`),
+    tldr: 'Persistent homology on the replay graph to find the doors of the world, then plan through them.',
+  },
+  {
+    id: 'rks',
+    title: 'Kinematic Sheaves for the Coordination and Communication of Heterogeneous Robots with Multi-Agent Reinforcement Learning',
+    authors: [ME],
+    highlightAuthor: ME,
+    venue: 'Research proposal, prototype',
+    venueShort: 'WIP 2026',
+    venueType: 'in-progress',
+    year: 2026,
+    abstract:
+      'Cellular sheaves model what heterogeneous robots must agree on when they manipulate a shared object. RKS implements ' +
+      'velocity sheaves over SE(3), UR5 and Franka kinematics, a two-arm transport environment, and MAPPO with sheaf ' +
+      'communication layers compared against CommNet, GAT and MPNN.',
+    tags: ['MARL', 'Communication', 'Robotics', 'Topology'],
+    links: { github: `${GH}/RKS` },
+    bibtex: bib('ottiglio2026rks', 'Kinematic Sheaves for the Coordination and Communication of Heterogeneous Robots with Multi-Agent Reinforcement Learning', 'Ottiglio, Gabriele', 2026, 'Work in progress', `${GH}/RKS`),
+    tldr: 'Sheaf Laplacians as the communication layer between robot arms that share a load.',
+  },
+  {
+    id: 'mas-collab',
+    title: 'Collaboration in Multi-Agent LLM Swarms',
+    authors: [ME, 'Daniele Tegliucci', 'Egnald Cela', 'Matteo Migliarini'],
+    highlightAuthor: ME,
+    venue: 'Work in progress (BAINSA)',
+    venueShort: 'WIP 2026',
+    venueType: 'in-progress',
+    year: 2026,
+    abstract:
+      'M independent LLM agents work on the same task, each in its own sandbox, with or without a shared channel. Every post ' +
+      'and every read on the channel is logged, to study what actually improves the swarm’s score: free-form boards, ' +
+      'leaderboards only, anonymity, delays and other ablations.',
+    tags: ['MARL', 'LLM Agents', 'Communication', 'Cooperative'],
+    links: { github: `${GH}/Multi-Agent-System-BAINSA` },
+    bibtex: bib('ottiglio2026mascollab', 'Collaboration in Multi-Agent LLM Swarms', 'Ottiglio, Gabriele and Tegliucci, Daniele and Cela, Egnald and Migliarini, Matteo', 2026, 'Work in progress', `${GH}/Multi-Agent-System-BAINSA`),
+    tldr: 'A testbed that logs every message, to see why a swarm of LLM agents does better than one.',
+  },
+  {
+    id: 'clea',
+    title: 'CLEA: Cleaning Agents that Coordinate their Actions',
+    authors: [ME],
+    highlightAuthor: ME,
+    venue: 'Planned',
+    venueShort: 'PLANNED',
+    venueType: 'planned',
+    year: 2026,
+    abstract: 'Cleaning agents that collaborate to make coordinated actions. Project and paper planned.',
     tags: ['MARL', 'Cooperative', 'Credit Assignment'],
-    links: {
-      arxiv: 'https://arxiv.org/abs/2601.00001',
-      github: 'https://github.com/your-handle/hypercredit',
-      project: 'https://your-site.dev/hypercredit',
-    },
-    bibtex: `@inproceedings{ottiglio2026hypercredit,
-  title     = {HyperCredit: Scalable Credit Assignment via Hypergraph Value Decomposition},
-  author    = {Ottiglio, Gabriele and Bianchi, Laura and Verdi, Marco and Conti, Elena},
-  booktitle = {International Conference on Learning Representations (ICLR)},
-  year      = {2026},
-  url       = {https://arxiv.org/abs/2601.00001}
-}`,
-    tldr: 'Value decomposition over learned hypergraphs: linear scaling, 3× sample efficiency.',
-    contributions: [
-      'A hypergraph factorisation of the joint Q-function that provably satisfies IGM.',
-      'A differentiable coalition-discovery module that learns hyperedges online.',
-      'State-of-the-art results on SMACv2 and Google Research Football with up to 27 agents.',
-    ],
-    results: [
-      { label: 'SMACv2 win rate', value: '+11.4%' },
-      { label: 'Sample efficiency', value: '3.1×' },
-      { label: 'Max agents', value: '27' },
-    ],
-    featured: true,
+    links: { github: `${GH}/CLEA` },
+    bibtex: bib('ottiglio2026clea', 'CLEA: Cleaning Agents that Coordinate their Actions', 'Ottiglio, Gabriele', 2026, 'Planned', `${GH}/CLEA`),
   },
   {
-    id: 'whisper-2025',
-    title: 'Learning When to Whisper: Bandwidth-Aware Emergent Communication in Partially Observable MARL',
-    authors: ['Laura Bianchi', ME, 'Marco Verdi'],
+    id: 'cardistry-gym',
+    title: 'CardistryGym: A Benchmark for Learning Dexterity in Robotic Systems',
+    authors: [ME],
     highlightAuthor: ME,
-    venue: 'Advances in Neural Information Processing Systems',
-    venueShort: 'NeurIPS 2025',
-    venueType: 'conference',
-    year: 2025,
-    abstract:
-      'Communication between agents is costly in real deployments. We propose a gated ' +
-      'message-passing architecture in which agents learn both what to send and when to ' +
-      'stay silent, regularised by an information-bottleneck objective. On predator-prey, ' +
-      'traffic junction and multi-robot coverage tasks, our method matches full-communication ' +
-      'baselines while transmitting 72% fewer messages.',
-    tags: ['MARL', 'Communication', 'Cooperative'],
-    links: {
-      arxiv: 'https://arxiv.org/abs/2505.00002',
-      github: 'https://github.com/your-handle/learning-to-whisper',
-      video: 'https://youtu.be/placeholder',
-    },
-    bibtex: `@inproceedings{bianchi2025whisper,
-  title     = {Learning When to Whisper: Bandwidth-Aware Emergent Communication in Partially Observable {MARL}},
-  author    = {Bianchi, Laura and Ottiglio, Gabriele and Verdi, Marco},
-  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
-  year      = {2025},
-  url       = {https://arxiv.org/abs/2505.00002}
-}`,
-    tldr: 'Agents learn what to say and when to stay silent: 72% fewer messages, same reward.',
-    contributions: [
-      'A gated message-passing architecture with a learned "speak / stay silent" decision.',
-      'An information-bottleneck regulariser that trades bandwidth for return.',
-      'Evaluation on predator-prey, traffic junction and multi-robot coverage.',
-    ],
-    results: [
-      { label: 'Messages sent', value: '−72%' },
-      { label: 'Return vs full comm.', value: '99.2%' },
-    ],
-    featured: true,
-    award: 'Spotlight',
+    venue: 'Planned',
+    venueShort: 'PLANNED',
+    venueType: 'planned',
+    year: 2026,
+    abstract: 'A benchmark to learn dexterity in robotic systems through card manipulation. Planned.',
+    tags: ['RL', 'Robotics'],
+    links: { github: `${GH}/CardistryGym` },
+    bibtex: bib('ottiglio2026cardistry', 'CardistryGym: A Benchmark for Learning Dexterity in Robotic Systems', 'Ottiglio, Gabriele', 2026, 'Planned', `${GH}/CardistryGym`),
   },
   {
-    id: 'nash-offline-2025',
-    title: 'Pessimistic Nash Learning from Offline Multi-Agent Data',
-    authors: [ME, 'Andrea Galli', 'Elena Conti'],
+    id: 'ig-isvm',
+    title: 'IG-ISVM: An Information-Theoretic Filtering Framework for Incremental Support Vector Machines',
+    authors: [ME],
     highlightAuthor: ME,
-    venue: 'International Conference on Machine Learning',
-    venueShort: 'ICML 2025',
-    venueType: 'conference',
-    year: 2025,
-    abstract:
-      'We study learning approximate Nash equilibria in two-player zero-sum Markov games from ' +
-      'a fixed dataset. We derive a pessimistic value iteration scheme with unilateral coverage ' +
-      'guarantees and a practical deep variant that is robust to dataset shift, outperforming ' +
-      'naive offline self-play on Leduc poker and competitive MPE benchmarks.',
-    tags: ['MARL', 'Competitive', 'Offline RL', 'Game Theory'],
-    links: {
-      arxiv: 'https://arxiv.org/abs/2502.00003',
-      github: 'https://github.com/your-handle/pessimistic-nash',
-    },
-    bibtex: `@inproceedings{ottiglio2025pessimistic,
-  title     = {Pessimistic Nash Learning from Offline Multi-Agent Data},
-  author    = {Ottiglio, Gabriele and Galli, Andrea and Conti, Elena},
-  booktitle = {Proceedings of the 42nd International Conference on Machine Learning (ICML)},
-  year      = {2025},
-  url       = {https://arxiv.org/abs/2502.00003}
-}`,
-  },
-  {
-    id: 'swarm-sim2real-2024',
-    title: 'Sim-to-Real Transfer of Decentralised Swarm Policies with Domain-Randomised Self-Play',
-    authors: ['Marco Verdi', ME, 'Laura Bianchi'],
-    highlightAuthor: ME,
-    venue: 'CoRL Workshop on Multi-Robot Learning',
-    venueShort: 'CoRL-W 2024',
-    venueType: 'workshop',
-    year: 2024,
-    abstract:
-      'We train decentralised quadrotor swarm policies entirely in simulation with domain-' +
-      'randomised self-play and deploy them zero-shot on 8 Crazyflie drones, achieving 94% ' +
-      'formation-keeping success under wind disturbances.',
-    tags: ['MARL', 'Robotics', 'Cooperative'],
-    links: {
-      arxiv: 'https://arxiv.org/abs/2410.00004',
-      video: 'https://youtu.be/placeholder2',
-    },
-    bibtex: `@inproceedings{verdi2024swarm,
-  title     = {Sim-to-Real Transfer of Decentralised Swarm Policies with Domain-Randomised Self-Play},
-  author    = {Verdi, Marco and Ottiglio, Gabriele and Bianchi, Laura},
-  booktitle = {CoRL Workshop on Multi-Robot Learning},
-  year      = {2024},
-  url       = {https://arxiv.org/abs/2410.00004}
-}`,
-  },
-  {
-    id: 'contrastive-world-2024',
-    title: 'Contrastive World Models for Sample-Efficient Agent Modelling',
-    authors: [ME, 'Elena Conti'],
-    highlightAuthor: ME,
-    venue: 'arXiv preprint',
-    venueShort: 'arXiv 2024',
+    venue: 'Preprint, Zenodo',
+    venueShort: 'PREPRINT 2025',
     venueType: 'preprint',
-    year: 2024,
+    year: 2025,
     abstract:
-      'We learn latent world models that explicitly represent other agents via a contrastive ' +
-      'objective over trajectory segments, improving opponent modelling and enabling 2× faster ' +
-      'adaptation to unseen partners in ad-hoc teamwork.',
-    tags: ['RL', 'Representation Learning', 'MARL'],
-    links: {
-      arxiv: 'https://arxiv.org/abs/2406.00005',
-      github: 'https://github.com/your-handle/contrastive-agent-models',
-    },
-    bibtex: `@article{ottiglio2024contrastive,
-  title   = {Contrastive World Models for Sample-Efficient Agent Modelling},
-  author  = {Ottiglio, Gabriele and Conti, Elena},
-  journal = {arXiv preprint arXiv:2406.00005},
-  year    = {2024}
-}`,
+      'IG-ISVM selects candidate updates for incremental SVMs with mutual information and adds a safe update mechanism ' +
+      'that prevents accuracy degradation, for streaming data and adaptive learning. Evaluated on Iris, Breast Cancer ' +
+      'Wisconsin and Covertype streams.',
+    tags: ['Continual Learning', 'Classical ML'],
+    links: { github: `${GH}/IG-ISVM`, pdf: 'https://zenodo.org/records/15492715' },
+    bibtex: bib('ottiglio2025igisvm', 'IG-ISVM: An Information-Theoretic Filtering Framework for Incremental Support Vector Machines', 'Ottiglio, Gabriele', 2025, 'Preprint, Zenodo', 'https://zenodo.org/records/15492715'),
+    tldr: 'Mutual information decides which samples an incremental SVM should learn from.',
   },
 ];
 
 export const projects: Project[] = [
   {
-    id: 'cyber-arena',
-    title: 'Cyber-Arena',
-    summary: 'JAX-native, GPU-vectorised MARL benchmark with cooperative and competitive modes.',
+    id: 'raven',
+    title: 'RAVEN',
+    summary: "Self-play agent for Ravensburger's Labyrinth, in the spirit of AlphaGo and AlphaZero.",
     description:
-      'A fully JIT-compiled environment suite running 10k+ parallel episodes on a single GPU. ' +
-      'Supports configurable team sizes, partial observability and communication channels.',
-    stack: ['JAX', 'Flax', 'Python', 'Weights & Biases'],
-    tags: ['MARL', 'Cooperative', 'Competitive'],
+      'A 4-player, hidden-information board game where the maze itself moves, used as a multi-agent POMDP testbed. ' +
+      'Rules engine and PettingZoo/Gymnasium environment, then a pipeline from behaviour cloning to PPO league ' +
+      'self-play to AlphaZero with information-set MCTS and an opponent model. A web app lets you play against RAVEN, ' +
+      'replay any game and launch or watch training runs.',
+    stack: ['Python', 'PyTorch', 'MCTS', 'PettingZoo', 'Gymnasium'],
+    tags: ['MARL', 'RL', 'Competitive', 'Game Theory'],
     status: 'active',
     year: 2026,
-    links: { github: 'https://github.com/your-handle/cyber-arena' },
+    links: { github: `${GH}/Raven`, huggingface: 'https://huggingface.co/Gab378/raven', video: '/replays/raven.mp4' },
     metrics: [
-      { label: 'Steps/sec', value: '42M' },
-      { label: 'Envs', value: '14' },
-      { label: 'Stars', value: '1.2k' },
+      { label: 'Players', value: '4' },
+      { label: 'Actions', value: '97' },
+      { label: 'MCTS sims', value: '512' },
     ],
   },
   {
-    id: 'marl-zoo',
-    title: 'MARL-Zoo',
-    summary: 'Clean, single-file reference implementations of modern MARL algorithms.',
+    id: 'clea',
+    title: 'CLEA',
+    summary: 'Cleaning agents that collaborate to make coordinated actions.',
+    description: 'A cooperative multi-agent project: a team of cleaning agents that has to split the work and act in a coordinated way. Planned, paper to follow.',
+    stack: ['Python', 'PyTorch'],
+    tags: ['MARL', 'Cooperative'],
+    status: 'planned',
+    year: 2026,
+    links: { github: `${GH}/CLEA` },
+  },
+  {
+    id: 'rlx',
+    title: 'RLX',
+    summary: 'RL, Deep RL and MARL algorithms from scratch, with a live dashboard to watch them learn.',
     description:
-      'Readable PyTorch implementations of IPPO, MAPPO, QMIX, QPLEX and HyperCredit with ' +
-      'reproducible configs and tracked baselines.',
-    stack: ['PyTorch', 'Hydra', 'PettingZoo'],
-    tags: ['MARL', 'RL'],
+      'Clean reference implementations written from first principles with NumPy, behind small typed interfaces and covered ' +
+      'by tests. The web dashboard lets you pick an environment and an algorithm, watch values and policy evolve live, ' +
+      'replay the greedy agent, play the environment yourself or draw your own grid world.',
+    stack: ['Python', 'NumPy', 'pytest'],
+    tags: ['RL', 'MARL'],
     status: 'active',
-    year: 2025,
-    links: { github: 'https://github.com/your-handle/marl-zoo' },
-    metrics: [
-      { label: 'Algorithms', value: '9' },
-      { label: 'Stars', value: '860' },
-    ],
+    year: 2026,
+    links: { github: `${GH}/RLX` },
   },
   {
-    id: 'swarm-lab',
-    title: 'Swarm-Lab',
-    summary: 'Sim-to-real pipeline for decentralised drone swarms.',
+    id: 'halo',
+    title: 'HALO',
+    summary: 'Personal research and life AI assistant.',
+    description: 'An AI assistant for research and everyday life. Planned.',
+    stack: ['LLMs', 'Python'],
+    tags: ['LLM Agents'],
+    status: 'planned',
+    year: 2026,
+    links: { github: `${GH}/HALO` },
+  },
+  {
+    id: 'snake-ai',
+    title: 'Snake AI',
+    summary: 'An agent that learns to play Snake with Deep Q-Learning.',
     description:
-      'Isaac Sim training stack with domain randomisation and a ROS 2 bridge for deployment ' +
-      'on Crazyflie quadrotors.',
-    stack: ['Isaac Sim', 'ROS 2', 'PyTorch', 'C++'],
-    tags: ['Robotics', 'MARL'],
+      'Deep Q-Network with experience replay and epsilon-greedy exploration. The state encodes snake position, food and ' +
+      'nearby dangers; the agent chooses left, right or straight.',
+    stack: ['Python', 'PyTorch', 'PyGame', 'NumPy'],
+    tags: ['RL'],
     status: 'completed',
-    year: 2024,
-    links: {
-      github: 'https://github.com/your-handle/swarm-lab',
-      video: 'https://youtu.be/placeholder2',
-    },
-    metrics: [{ label: 'Drones', value: '8' }],
+    year: 2026,
+    links: { github: `${GH}/Snake-AI` },
+  },
+  {
+    id: 'diffx',
+    title: 'DiffX',
+    summary: 'Automatic differentiation and MLP engine from scratch, in pure Python.',
+    description:
+      'A dynamic autodiff engine on computational graphs, 2D tensors, a modular MLP, SGD, MSE and stabilised cross-entropy, ' +
+      'and a full benchmark against PyTorch on Iris.',
+    stack: ['Python', 'Matplotlib'],
+    tags: ['Classical ML'],
+    status: 'completed',
+    year: 2025,
+    links: { github: `${GH}/Diffx` },
+  },
+  {
+    id: 'pagerank',
+    title: 'PageRank',
+    summary: 'PageRank from scratch, then improved with machine learning.',
+    description: 'A full implementation of PageRank written from scratch, extended with ML on user preference data.',
+    stack: ['Python'],
+    tags: ['Classical ML'],
+    status: 'completed',
+    year: 2026,
+    links: { github: `${GH}/PageRank` },
+  },
+  {
+    id: 'admin-website',
+    title: 'Admin Template Website',
+    summary: 'Admin dashboard template for the web.',
+    description: 'A reusable admin dashboard template with data grids and charts.',
+    stack: ['React', 'MUI', 'Redux Toolkit', 'Nivo'],
+    tags: [],
+    status: 'completed',
+    year: 2026,
+    links: { github: `${GH}/Admin-Template-Website` },
   },
   {
     id: 'neural-grid',
     title: 'Neural Grid',
-    summary: 'This portfolio: a real-time 3D research hub built with Next.js and React Three Fiber.',
-    description:
-      'Scroll-driven landing, explorable holographic zones, a live multi-agent demo, a skill matrix game and ' +
-      'static paper pages, all driven by a single typed data file.',
-    stack: ['Next.js', 'React Three Fiber', 'Three.js', 'Zustand', 'Tailwind'],
-    tags: ['MARL'],
+    summary: 'This site: a 3D cyberpunk research portfolio.',
+    description: 'Next.js, React Three Fiber and postprocessing, with a scroll landing, holographic zones, paper pages, a skill game and a replay player.',
+    stack: ['Next.js', 'React Three Fiber', 'Three.js', 'Tailwind'],
+    tags: [],
     status: 'active',
     year: 2026,
-    links: { github: 'https://github.com/your-handle/neural-grid' },
+    links: { github: `${GH}/Portfolio` },
     metrics: [{ label: 'Zones', value: '7' }],
   },
 ];
 
 
 export const contacts: Contacts = {
-  email: 'your.name@university.edu',
-  github: 'https://github.com/your-handle',
+  email: 'gabrieleottiglio@gmail.com',
+  github: 'https://github.com/Arkadian378',
   googleScholar: 'https://scholar.google.com/citations?user=XXXXXXX',
-  linkedin: 'https://www.linkedin.com/in/your-handle',
   huggingface: 'https://huggingface.co/Gab378',
-  x: 'https://x.com/your-handle',
-  orcid: 'https://orcid.org/0000-0000-0000-0000',
+  // Aggiungi quando vuoi: linkedin, x, orcid, website.
 };
 
 // ─── Percorso (timeline) ─────────────────────────────────────────────────────
@@ -493,40 +574,48 @@ export const timeline: TimelineEvent[] = [
 // ─── News ────────────────────────────────────────────────────────────────────
 
 export const news: NewsItem[] = [
-  { date: '2026-11-20', kind: 'paper', text: 'HyperCredit accepted at ICLR 2026.', paperId: 'hypercredit-2026' },
-  { date: '2026-10-08', kind: 'talk', text: 'Invited talk on credit assignment at the Example ML Seminar.' },
-  { date: '2026-07-15', kind: 'release', text: 'MARL-Zoo v2 is out: 40 environments, JAX backend.', projectId: 'marl-zoo' },
-  { date: '2026-06-02', kind: 'event', text: 'Back in Milano after a visit to the Example Robotics Group in Zürich.' },
-  { date: '2025-12-04', kind: 'award', text: 'Whisper got a spotlight at NeurIPS 2025.', paperId: 'whisper-2025' },
-  { date: '2025-06-10', kind: 'event', text: 'Started a research internship at Example AI Lab, London.' },
+  { date: '2026-12-04', kind: 'event', text: 'Started HALO, a personal research and life AI assistant.', projectId: 'halo' },
+  { date: '2026-12-01', kind: 'paper', text: 'NEAX code is public, reorganised for the revision of the preprint with Simone Scardapane.', paperId: 'neax' },
+  { date: '2026-11-25', kind: 'event', text: 'New research lines: TopoZero (topological MuZero) and RKS (kinematic sheaves for robot teams).', paperId: 'topozero' },
+  { date: '2026-11-23', kind: 'event', text: 'Started MARL to Lie with Simone Scardapane: when do LLM agents learn to deceive?', paperId: 'marl-to-lie' },
+  { date: '2026-11-21', kind: 'release', text: 'RAVEN: a self-play agent for Labyrinth, now playing against people at the real table.', projectId: 'raven' },
+  { date: '2026-11-20', kind: 'release', text: 'RLX: RL algorithms from scratch with a live dashboard.', projectId: 'rlx' },
+  { date: '2026-11-11', kind: 'event', text: 'Started a study on collaboration in multi-agent LLM swarms at BAINSA, with Daniele Tegliucci, Egnald Cela and Matteo Migliarini.', paperId: 'mas-collab' },
+  { date: '2025-05-22', kind: 'paper', text: 'IG-ISVM preprint published on Zenodo.', paperId: 'ig-isvm' },
 ];
 
 // ─── Replay degli agenti (mini-player) ───────────────────────────────────────
 
 export const agentReplays: AgentReplay[] = [
   {
+    id: 'raven', title: 'RAVEN vs 3 humans', env: 'Labyrinth · real board', agents: 4,
+    description: 'RAVEN plays Labyrinth against three people at a real table, next to the engine replay. It learned the game only by playing itself.',
+    src: '/replays/raven.mp4', poster: '/replays/raven.jpg',
+    tags: ['MARL', 'RL', 'Competitive'], projectId: 'raven', paperId: 'raven',
+  },
+  {
     id: 'formation', title: 'Goal-tracking formation', env: 'MPE · spread-v3', agents: 5,
     description: 'Five agents learn to hold a pentagon around a moving target with a single shared reward.',
     src: '/replays/formation.mp4', poster: '/replays/formation.jpg',
-    tags: ['MARL', 'Cooperative', 'Credit Assignment'], paperId: 'hypercredit-2026',
+    tags: ['MARL', 'Cooperative', 'Credit Assignment'], paperId: 'clea',
   },
   {
     id: 'pursuit', title: 'Pursuit-evasion', env: 'Predator-prey · 2v4', agents: 6,
     description: 'Two learned pursuers (magenta) corner four evaders. Equilibrium found by self-play.',
     src: '/replays/pursuit.mp4', poster: '/replays/pursuit.jpg',
-    tags: ['MARL', 'Competitive', 'Game Theory'], paperId: 'nash-offline-2025',
+    tags: ['MARL', 'Competitive', 'Deception'], paperId: 'marl-to-lie',
   },
   {
     id: 'comm', title: 'Emergent messaging', env: 'Referential game · 6 agents', agents: 6,
     description: 'Agents learn a discrete protocol: the violet packet is a message the speaker chose to send.',
     src: '/replays/comm.mp4', poster: '/replays/comm.jpg',
-    tags: ['MARL', 'Communication'], paperId: 'whisper-2025',
+    tags: ['MARL', 'Communication'], paperId: 'mas-collab',
   },
   {
     id: 'swarm', title: 'Swarm coverage', env: 'Swarm-Lab · 26 drones', agents: 26,
     description: 'Decentralised flocking that follows a moving region of interest. GIF example.',
     src: '/replays/swarm.gif', poster: '/replays/swarm.jpg',
-    tags: ['MARL', 'Robotics'], projectId: 'swarm-lab',
+    tags: ['MARL', 'Robotics'], paperId: 'rks',
   },
 ];
 
@@ -545,42 +634,42 @@ export const skills: Skill[] = [
     description: 'PPO, A2C, SAC: from derivations to stable large-batch training.',
     flavor: 'Follow the gradient. Never look down.',
     level: 3, max: 3, major: true, col: 1, row: 0,
-    evidence: { papers: ['whisper-2025'], projects: ['marl-zoo'] },
+    evidence: { papers: ['raven', 'rks'], projects: ['rlx'] },
   },
   {
     id: 'value', tree: 'rl', codename: 'Q-LEDGER', name: 'Value-Based RL',
     description: 'DQN family, distributional critics, target networks.',
     flavor: 'Every action has a price. I keep the books.',
     level: 2, max: 2, col: 0, row: 0,
-    evidence: { projects: ['marl-zoo'] },
+    evidence: { projects: ['snake-ai', 'rlx'] },
   },
   {
     id: 'mbrl', tree: 'rl', codename: 'DREAM_ENGINE', name: 'Model-Based RL',
-    description: 'Latent world models and planning in imagination.',
+    description: 'MuZero-style world models and planning with tree search.',
     flavor: 'Simulate a thousand futures before breakfast.',
     level: 2, max: 3, major: true, col: 1, row: 1, parents: ['pg'],
-    evidence: { papers: ['contrastive-world-2024'] },
+    evidence: { papers: ['topozero', 'raven'] },
   },
   {
-    id: 'offline', tree: 'rl', codename: 'COLD_STORAGE', name: 'Offline RL',
-    description: 'Pessimism, conservative critics, learning from fixed datasets.',
-    flavor: 'No new data. No problem. Trust nothing out of distribution.',
+    id: 'offline', tree: 'rl', codename: 'COLD_STORAGE', name: 'Continual Learning',
+    description: 'Learning from streams without forgetting: replay, growth on demand, incremental models.',
+    flavor: 'Yesterday’s data is gone. Yesterday’s skills are not.',
     level: 1, max: 2, col: 2, row: 1, parents: ['pg'],
-    evidence: { papers: ['nash-offline-2025'] },
+    evidence: { papers: ['neax', 'ig-isvm'] },
   },
   {
     id: 'explore', tree: 'rl', codename: 'CURIOSITY_DRIVE', name: 'Exploration',
-    description: 'Intrinsic motivation and count-based bonuses.',
+    description: 'Exploration in sparse-reward worlds, and fixing search that refuses to explore.',
     flavor: 'The map ends here. Good.',
     level: 1, max: 3, major: true, col: 1, row: 2, parents: ['mbrl'],
-    evidence: { papers: ['contrastive-world-2024'], projects: ['cyber-arena'] },
+    evidence: { papers: ['topozero'], projects: ['snake-ai'] },
   },
   {
-    id: 'theory', tree: 'rl', codename: 'BOUND_BREAKER', name: 'RL Theory',
-    description: 'Sample-complexity bounds and concentration arguments.',
-    flavor: 'With probability at least 1 − δ, it works.',
+    id: 'theory', tree: 'rl', codename: 'BOUND_BREAKER', name: 'Topology & Sheaves',
+    description: 'Persistent homology, cellular sheaves and Lie groups as tools for learning agents.',
+    flavor: 'Count the holes first. Then plan around them.',
     level: 1, max: 2, col: 0, row: 2, parents: ['explore'],
-    evidence: { papers: ['nash-offline-2025'] },
+    evidence: { papers: ['topozero', 'rks'] },
   },
 
   // ── Multi-agent ──
@@ -589,42 +678,42 @@ export const skills: Skill[] = [
     description: 'Centralised training, decentralised execution: MAPPO, QMIX and friends.',
     flavor: 'Train as one mind. Act as many.',
     level: 3, max: 3, major: true, col: 1, row: 0,
-    evidence: { papers: ['hypercredit-2026'], projects: ['marl-zoo'] },
+    evidence: { papers: ['rks', 'clea'] },
   },
   {
     id: 'credit', tree: 'marl', codename: 'BLAME_SPLITTER', name: 'Credit Assignment',
     description: 'Value decomposition and counterfactual baselines for large teams.',
     flavor: 'The team won. Who actually did it?',
     level: 3, max: 3, major: true, col: 1, row: 1, parents: ['ctde'],
-    evidence: { papers: ['hypercredit-2026'] },
+    evidence: { papers: ['clea', 'mas-collab'] },
   },
   {
     id: 'comm', tree: 'marl', codename: 'WHISPER_NET', name: 'Emergent Comm.',
-    description: 'Learned, bandwidth-aware message passing between agents.',
+    description: 'Learned message passing between agents, from sheaf layers to LLM message boards.',
     flavor: 'They invented a language. It is mostly silence.',
     level: 2, max: 2, col: 0, row: 1, parents: ['ctde'],
-    evidence: { papers: ['whisper-2025'] },
+    evidence: { papers: ['rks', 'mas-collab'] },
   },
   {
     id: 'games', tree: 'marl', codename: 'NASH_GAMBIT', name: 'Game Theory',
-    description: 'Nash equilibria, zero-sum Markov games, exploitability.',
+    description: 'Equilibria, hidden information and opponent modelling in many-player games.',
     flavor: 'Nobody moves. Everybody loses a little less.',
     level: 1, max: 2, col: 2, row: 1, parents: ['ctde'],
-    evidence: { papers: ['nash-offline-2025'] },
+    evidence: { papers: ['marl-to-lie', 'raven'] },
   },
   {
     id: 'selfplay', tree: 'marl', codename: 'MIRROR_DUEL', name: 'Self-Play',
-    description: 'Population-based training and league play.',
+    description: 'League self-play, AlphaZero-style search and population training.',
     flavor: 'My toughest opponent is yesterday’s checkpoint.',
     level: 2, max: 3, major: true, col: 1, row: 2, parents: ['credit'],
-    evidence: { projects: ['cyber-arena'], papers: ['swarm-sim2real-2024'] },
+    evidence: { papers: ['raven', 'marl-to-lie'], projects: ['raven'] },
   },
   {
-    id: 'swarm', tree: 'marl', codename: 'SWARM_CALL', name: 'Swarm Sim2Real',
-    description: 'Decentralised drone policies deployed on real hardware.',
-    flavor: 'Eight drones. One wind gust. Zero crashes.',
+    id: 'swarm', tree: 'marl', codename: 'SWARM_CALL', name: 'LLM Agent Swarms',
+    description: 'Many language-model agents sharing a task, a channel and sometimes a lie.',
+    flavor: 'Twelve agents. One message board. Two of them are lying.',
     level: 1, max: 1, col: 2, row: 2, parents: ['selfplay'],
-    evidence: { papers: ['swarm-sim2real-2024'], projects: ['swarm-lab'] },
+    evidence: { papers: ['mas-collab', 'marl-to-lie'] },
   },
 
   // ── Engineering ──
@@ -633,42 +722,42 @@ export const skills: Skill[] = [
     description: 'Custom training loops, profiling, mixed precision.',
     flavor: 'Autograd is a lifestyle.',
     level: 3, max: 3, major: true, col: 1, row: 0,
-    evidence: { projects: ['marl-zoo'], papers: ['hypercredit-2026'] },
+    evidence: { papers: ['raven', 'neax', 'topozero'], projects: ['snake-ai'] },
   },
   {
-    id: 'jax', tree: 'eng', codename: 'VMAP_OVERDRIVE', name: 'JAX / XLA',
-    description: 'jit, vmap and pmap for fully vectorised environments.',
-    flavor: 'Ten thousand worlds per tick. Compiled.',
+    id: 'jax', tree: 'eng', codename: 'VMAP_OVERDRIVE', name: 'From Scratch',
+    description: 'Autodiff engines and RL algorithms written from first principles.',
+    flavor: 'No framework was harmed. One was rebuilt.',
     level: 2, max: 3, major: true, col: 1, row: 1, parents: ['torch'],
-    evidence: { projects: ['cyber-arena'] },
+    evidence: { projects: ['diffx', 'rlx'] },
   },
   {
     id: 'hpc', tree: 'eng', codename: 'CLUSTER_HYMN', name: 'HPC / SLURM',
-    description: 'Multi-node sweeps and experiment orchestration.',
+    description: 'Cluster sweeps, containers and experiment orchestration.',
     flavor: 'sbatch --array=0-511 and go to sleep.',
     level: 1, max: 2, col: 0, row: 1, parents: ['torch'],
-    evidence: { papers: ['hypercredit-2026'], projects: ['cyber-arena'] },
+    evidence: { papers: ['marl-to-lie', 'mas-collab'] },
   },
   {
-    id: 'ros', tree: 'eng', codename: 'IRON_REFLEX', name: 'ROS 2',
-    description: 'Bridging learned policies to real robots.',
-    flavor: 'Latency is just another adversary.',
+    id: 'ros', tree: 'eng', codename: 'IRON_REFLEX', name: 'Robot Kinematics',
+    description: 'SE(3), Jacobians and multi-arm manipulation for learned controllers.',
+    flavor: 'Two arms, one box, zero arguments.',
     level: 1, max: 2, col: 2, row: 1, parents: ['torch'],
-    evidence: { projects: ['swarm-lab'], papers: ['swarm-sim2real-2024'] },
+    evidence: { papers: ['rks', 'cardistry-gym'] },
   },
   {
     id: 'webgl', tree: 'eng', codename: 'NEON_ARCHITECT', name: 'Three.js / R3F',
     description: 'Real-time 3D on the web. You are standing in it.',
     flavor: 'If it does not glow, it is not finished.',
     level: 1, max: 3, major: true, col: 1, row: 2, parents: ['jax'],
-    evidence: { projects: ['neural-grid'] },
+    evidence: { projects: ['neural-grid', 'admin-website'] },
   },
   {
     id: 'writing', tree: 'eng', codename: 'INK_DAEMON', name: 'Paper Writing',
     description: 'LaTeX, figures that tell the story, rebuttals that land.',
     flavor: 'Reviewer 2 has been neutralised.',
     level: 2, max: 2, col: 0, row: 2, parents: ['hpc'],
-    evidence: { papers: ['hypercredit-2026', 'whisper-2025'] },
+    evidence: { papers: ['neax', 'ig-isvm'] },
   },
 ];
 

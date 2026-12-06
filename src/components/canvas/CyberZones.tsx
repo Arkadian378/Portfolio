@@ -243,11 +243,17 @@ function Monolith({ project, index, total }: { project: Project; index: number; 
   const selectProject = useCyberStore((s) => s.selectProject);
   const showLabel = useCyberStore((s) => s.phase === 'grid' && s.activeZone === 'projects');
 
-  const x = (index - (total - 1) / 2) * 1.9;
-  const height = 2.2 + (project.metrics?.length ?? 1) * 0.35;
+  // Con più di 5 progetti si dispongono ad arco: nessun monolite copre un altro.
+  const arc = total > 5;
+  const spread = Math.min(Math.PI * 0.8, 0.32 * (total - 1));
+  const angle = arc ? -spread / 2 + (index / (total - 1)) * spread : 0;
+  const R = 2.5;
+  const x = arc ? Math.sin(angle) * R : (index - (total - 1) / 2) * 1.9;
+  const z = arc ? R * 0.75 - Math.cos(angle) * R : 0;
+  const height = 1.8 + (project.metrics?.length ?? 1) * 0.3;
   const color = project.status === 'active' ? PALETTE.cyan : PALETTE.violetLight;
   const edge = useMemo(() => neon(color, 2.4), [color]);
-  const box = useMemo(() => new THREE.BoxGeometry(0.9, height, 0.25), [height]);
+  const box = useMemo(() => new THREE.BoxGeometry(arc ? 0.62 : 0.9, height, 0.25), [height, arc]);
 
   useFrame((state, delta) => {
     if (!ref.current || !core.current) return;
@@ -259,7 +265,7 @@ function Monolith({ project, index, total }: { project: Project; index: number; 
   });
 
   return (
-    <group position={[x, -1.2 + height / 2, 0]}>
+    <group position={[x, -1.2 + height / 2, z]} rotation-y={-angle * 0.8}>
       <group
         ref={ref}
         onPointerOver={(e) => {
@@ -285,7 +291,7 @@ function Monolith({ project, index, total }: { project: Project; index: number; 
           <lineBasicMaterial color={edge} toneMapped={false} />
         </lineSegments>
         <mesh ref={core}>
-          <boxGeometry args={[0.92, 0.04, 0.27]} />
+          <boxGeometry args={[arc ? 0.64 : 0.92, 0.04, 0.27]} />
           <meshBasicMaterial color={edge} toneMapped={false} />
         </mesh>
         {showLabel && (
@@ -302,7 +308,7 @@ function Monolith({ project, index, total }: { project: Project; index: number; 
 
 function ProjectsVault() {
   return (
-    <group position-z={-0.3}>
+    <group position-z={projects.length > 5 ? -0.4 : -0.3}>
       {projects.map((p, i) => (
         <Monolith key={p.id} project={p} index={i} total={projects.length} />
       ))}
